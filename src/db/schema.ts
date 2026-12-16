@@ -97,7 +97,7 @@ export const dostupnost = pgTable("dostupnost", {
 		}).onDelete("cascade"),
 	foreignKey({
 			columns: [table.providerProfileId, table.zaposleniId],
-			foreignColumns: [zaposleni.id, zaposleni.providerProfileId],
+			foreignColumns: [zaposleni.providerProfileId, zaposleni.id],
 			name: "dostupnost_zaposleni_id_provider_profile_id_fkey"
 		}),
 	unique("dostupnost_id_provider_profile_id_key").on(table.providerProfileId, table.id),
@@ -126,13 +126,13 @@ export const bookings = pgTable("bookings", {
 			name: "bookings_korisnik_id_fkey"
 		}),
 	foreignKey({
-			columns: [table.servisId, table.providerProfileId],
-			foreignColumns: [servisi.id, servisi.providerProfileId],
+			columns: [table.providerProfileId, table.servisId],
+			foreignColumns: [servisi.providerProfileId, servisi.id],
 			name: "bookings_servis_id_provider_profile_id_fkey"
 		}),
 	foreignKey({
 			columns: [table.providerProfileId, table.dostupnostId],
-			foreignColumns: [dostupnost.id, dostupnost.providerProfileId],
+			foreignColumns: [dostupnost.providerProfileId, dostupnost.id],
 			name: "bookings_dostupnost_id_provider_profile_id_fkey"
 		}),
 	unique("bookings_id_korisnik_id_key").on(table.korisnikId, table.id),
@@ -152,8 +152,8 @@ export const ocene = pgTable("ocene", {
 	kreirano: timestamp({ mode: 'string' }).default(sql`CURRENT_TIMESTAMP`),
 }, (table) => [
 	foreignKey({
-			columns: [table.bookingId, table.korisnikId],
-			foreignColumns: [bookings.id, bookings.korisnikId],
+			columns: [table.korisnikId, table.bookingId],
+			foreignColumns: [bookings.korisnikId, bookings.id],
 			name: "ocene_booking_id_korisnik_id_fkey"
 		}).onDelete("cascade"),
 	unique("ocene_booking_id_key").on(table.bookingId),

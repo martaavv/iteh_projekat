@@ -38,7 +38,7 @@ export const dostupnostRelations = relations(dostupnost, ({one, many}) => ({
 		references: [profilProvajdera.id]
 	}),
 	zaposleni: one(zaposleni, {
-		fields: [dostupnost.providerProfileId],
+		fields: [dostupnost.zaposleniId],
 		references: [zaposleni.id]
 	}),
 	bookings: many(bookings),
@@ -54,7 +54,7 @@ export const bookingsRelations = relations(bookings, ({one, many}) => ({
 		references: [servisi.id]
 	}),
 	dostupnost: one(dostupnost, {
-		fields: [bookings.providerProfileId],
+		fields: [bookings.dostupnostId],
 		references: [dostupnost.id]
 	}),
 	ocenes: many(ocene),
