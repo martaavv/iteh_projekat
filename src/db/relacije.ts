@@ -1,4 +1,4 @@
-import { korisnici, profilProvajdera } from "@/drizzle/schema";
+import { korisnici, profilProvajdera } from "../../drizzle/schema";
 import { relations } from "drizzle-orm/relations";
 
 

@@ -6,10 +6,11 @@ import {
   text,
   boolean,
   foreignKey,
-  unique,
+  timestamp,
 } from "drizzle-orm/pg-core";
 
 import { users } from "./korisnici";
+import { sql } from "drizzle-orm";
 
 export const providerProfiles = pgTable("profil_provajdera", {
   id: bigint("id", { mode: "number" })
@@ -27,7 +28,8 @@ export const providerProfiles = pgTable("profil_provajdera", {
   
 
   location: varchar("adresa", { length: 255 }),
-  created: varchar("kreirano", {length: 10}),
+  created: timestamp("kreirano", { mode: "string" })
+    .default(sql`CURRENT_TIMESTAMP`),
 
 
   verified: boolean("verified").default(false),
