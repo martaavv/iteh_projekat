@@ -18,7 +18,48 @@ const updateProfileSchema = z.object({
         data.location !== undefined,
     { message: "Morate uneti bar jedan podatak za izmenu." }
 );
+// GET - pregled sopstvenog profila pružaoca
+export async function GET(request: NextRequest) {
+    const user = await getCurrentUser(request);
 
+    if (!user) {
+        return NextResponse.json(
+            { message: "Morate biti prijavljeni." },
+            { status: 401 }
+        );
+    }
+
+    if (!hasRole(user, ["SAMOSTALAC", "USLUZNO PREDUZECE"])) {
+        return NextResponse.json(
+            { message: "Nemate profil pružaoca usluga." },
+            { status: 403 }
+        );
+    }
+
+    const [profile] = await db
+        .select({
+            id: providerProfiles.id,
+            displayName: providerProfiles.displayName,
+            description: providerProfiles.description,
+            phone: providerProfiles.phone,
+            location: providerProfiles.location,
+            imageUrl: providerProfiles.imageUrl,
+            providerType: providerProfiles.providerType,
+            verified: providerProfiles.verified,
+        })
+        .from(providerProfiles)
+        .where(eq(providerProfiles.userId, user.id))
+        .limit(1);
+
+    if (!profile) {
+        return NextResponse.json(
+            { message: "Profil pružaoca nije pronađen." },
+            { status: 404 }
+        );
+    }
+
+    return NextResponse.json({ profile });
+}
 export async function PATCH(request: NextRequest) {
     try {
         const user = await getCurrentUser(request);

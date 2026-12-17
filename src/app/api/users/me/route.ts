@@ -22,6 +22,7 @@ export async function GET(request: NextRequest) {
 }
 
 // PATCH - izmena sopstvenih podataka
+
 export async function PATCH(request: NextRequest) {
     try {
         const user = await getCurrentUser(request);
@@ -34,9 +35,14 @@ export async function PATCH(request: NextRequest) {
         }
 
         const schema = z.object({
+            firstName: z.string().trim().min(1, "Ime je obavezno").max(100).optional(),
+            lastName: z.string().trim().min(1, "Prezime je obavezno").max(100).optional(),
             email: z.string().email("Email nije ispravan").optional(),
         }).strict().refine(
-            data => data.email !== undefined,
+            data =>
+                data.firstName !== undefined ||
+                data.lastName !== undefined ||
+                data.email !== undefined,
             { message: "Nema podataka za izmenu." }
         );
 
@@ -53,28 +59,43 @@ export async function PATCH(request: NextRequest) {
             );
         }
 
-        const newEmail = validation.data.email!.trim().toLowerCase();
+        const data = validation.data;
 
-        // Provera da li email već koristi neki drugi korisnik
-        const [existingUser] = await db
-            .select()
-            .from(users)
-            .where(eq(users.email, newEmail))
-            .limit(1);
+        const newEmail = data.email?.trim().toLowerCase();
 
-        if (existingUser && existingUser.id !== user.id) {
-            return NextResponse.json(
-                { message: "Ovaj email već koristi drugi korisnik." },
-                { status: 409 }
-            );
+        if (newEmail) {
+            const [existingUser] = await db
+                .select()
+                .from(users)
+                .where(eq(users.email, newEmail))
+                .limit(1);
+
+            if (existingUser && existingUser.id !== user.id) {
+                return NextResponse.json(
+                    { message: "Ovaj email već koristi drugi korisnik." },
+                    { status: 409 }
+                );
+            }
         }
 
         const [updatedUser] = await db
             .update(users)
-            .set({ email: newEmail })
+            .set({
+                ...(data.firstName !== undefined && {
+                    firstName: data.firstName,
+                }),
+                ...(data.lastName !== undefined && {
+                    lastName: data.lastName,
+                }),
+                ...(newEmail !== undefined && {
+                    email: newEmail,
+                }),
+            })
             .where(eq(users.id, user.id))
             .returning({
                 id: users.id,
+                firstName: users.firstName,
+                lastName: users.lastName,
                 email: users.email,
                 role: users.role,
                 createdAt: users.createdAt,
@@ -94,3 +115,4 @@ export async function PATCH(request: NextRequest) {
         );
     }
 }
+

@@ -12,7 +12,10 @@ export const users = pgTable("korisnici", {
     .primaryKey()
     .generatedAlwaysAsIdentity(),
 
-  
+  firstName: varchar("first_name", { length: 100 }).notNull(),
+
+  lastName: varchar("last_name", { length: 100 }).notNull(),
+
   email: varchar("email", { length: 150 })
     .notNull()
     .unique(),

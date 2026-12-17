@@ -1,4 +1,5 @@
 
+
 import {
   pgTable,
   bigint,
@@ -25,14 +26,16 @@ export const providerProfiles = pgTable("profil_provajdera", {
 
   description: text("opis"),
 
-  
+  phone: varchar("phone", { length: 30 }),
 
   location: varchar("adresa", { length: 255 }),
+
+  imageUrl: varchar("image_url", { length: 500 }),
+
   created: timestamp("kreirano", { mode: "string" })
     .default(sql`CURRENT_TIMESTAMP`),
 
-
-  verified: boolean("verified").default(false),
+  verified: boolean("verified").notNull().default(false),
 
   providerType: varchar("provajder_tip", { length: 20 }),
 }, (table) => [
