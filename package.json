@@ -3,11 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint"
-  },
+  "dev": "next dev",
+  "build": "next build",
+  "start": "next start",
+  "lint": "eslint",
+  "db:generate": "drizzle-kit generate",
+  "db:migrate": "node --env-file=.env.local ./node_modules/drizzle-kit/bin.cjs migrate"
+},
   "dependencies": {
     "bcrypt": "^6.0.0",
     "drizzle-orm": "^0.45.4",
