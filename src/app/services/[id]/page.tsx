@@ -1,3 +1,4 @@
+import BookingForm from '@/components/bookings/BookingForm';
 
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -74,12 +75,13 @@ export default async function ServiceDetailsPage({
           </div>
 
           <div className="mt-8 border-t border-gray-100 pt-6">
-            <p className="mb-3 text-sm text-gray-600">
-              Želiš da zakažeš ovu uslugu?
-            </p>
-            <p className="text-sm text-gray-500">
-              Forma za rezervaciju biće dodata u narednom koraku.
-            </p>
+            <h2 className="mb-4 text-xl font-semibold text-[#172B4D]">
+              Rezerviši uslugu
+            </h2>
+            <BookingForm
+              serviceId={service.id}
+              price={service.price}
+            />
           </div>
         </Card>
       </div>
