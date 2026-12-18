@@ -1,9 +1,8 @@
-
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { services } from "@/data/services";
+import type { Service } from "@/data/services";
 import Card from "@/components/ui/Card";
 import Badge from "@/components/ui/Badge";
 import SearchFilters from "@/components/services/SearchFilters";
@@ -29,6 +28,29 @@ const emptyFilters: Filters = {
 };
 
 export default function ServicesPage() {
+  const [services, setServices] = useState<Service[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+    useEffect(() => {
+    const fetchServices = async () => {
+      try {
+        const response = await fetch('/api/services');
+
+        if (!response.ok) {
+          throw new Error('Greška pri učitavanju usluga.');
+        }
+
+        const data: Service[] = await response.json();
+        setServices(data);
+      } catch (error) {
+        setError('Nije moguće učitati usluge. Pokušaj ponovo.');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchServices();
+  }, []);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [city, setCity] = useState("");
@@ -118,6 +140,25 @@ export default function ServicesPage() {
       return 0;
     });
 
+      if (isLoading) {
+    return (
+      <main className="min-h-screen bg-[#F5F7FA] px-6 py-10">
+        <div className="mx-auto max-w-6xl text-center text-gray-600">
+          Učitavanje usluga...
+        </div>
+      </main>
+    );
+  }
+
+  if (error) {
+    return (
+      <main className="min-h-screen bg-[#F5F7FA] px-6 py-10">
+        <div className="mx-auto max-w-6xl text-center text-red-600">
+          {error}
+        </div>
+      </main>
+    );
+  }
   return (
     <main className="min-h-screen bg-[#F5F7FA] px-6 py-10">
       <div className="mx-auto max-w-6xl">

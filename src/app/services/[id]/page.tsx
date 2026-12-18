@@ -1,8 +1,13 @@
 import BookingForm from '@/components/bookings/BookingForm';
+import Rating from '@/components/reviews/Rating';
+import ReviewForm from '@/components/reviews/ReviewForm';
+import ReviewList, { type Review } from '@/components/reviews/ReviewList';
 
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { services } from "@/data/services";
+import { eq, and, sql } from 'drizzle-orm';
+import { db } from '@/db';
+import { servisi, profilProvajdera, bookings, ocene } from '@/db/schema';
 import Card from "@/components/ui/Card";
 import Badge from "@/components/ui/Badge";
 
@@ -14,7 +19,38 @@ export default async function ServiceDetailsPage({
   params,
 }: ServiceDetailsPageProps) {
   const { id } = await params;
-  const service = services.find((item) => item.id === Number(id));
+
+  const [service] = await db
+    .select({
+      id: servisi.id,
+      name: servisi.name,
+      description: servisi.opis,
+      price: servisi.cena,
+      durationMinutes: servisi.durationMinutes,
+      category: servisi.kategorija,
+      providerName: profilProvajdera.name,
+      providerType: profilProvajdera.provajderTip,
+      city: profilProvajdera.grad,
+      address: profilProvajdera.adresa,
+      rating: sql<number>`coalesce(avg(${ocene.rating}), 0)::float`,
+      reviewCount: sql<number>`count(${ocene.id})::int`,
+      isActive: servisi.jeAktivan,
+    })
+    .from(servisi)
+    .innerJoin(
+      profilProvajdera,
+      eq(servisi.providerProfileId, profilProvajdera.id)
+    )
+    .leftJoin(
+      bookings,
+      and(
+        eq(bookings.servisId, servisi.id),
+        eq(bookings.status, 'ZAVRSENO')
+      )
+    )
+    .leftJoin(ocene, eq(ocene.bookingId, bookings.id))
+    .where(eq(servisi.id, Number(id)))
+    .groupBy(servisi.id, profilProvajdera.id);
 
   if (!service || !service.isActive) {
     notFound();
@@ -48,7 +84,7 @@ export default async function ServiceDetailsPage({
             <div>
               <p className="text-sm text-gray-500">Cena</p>
               <p className="mt-1 text-xl font-bold text-[#172B4D]">
-                {service.price.toLocaleString("sr-RS")} RSD
+                {Number(service.price).toLocaleString("sr-RS")} RSD
               </p>
             </div>
 
@@ -80,7 +116,7 @@ export default async function ServiceDetailsPage({
             </h2>
             <BookingForm
               serviceId={service.id}
-              price={service.price}
+              price={Number(service.price)}
             />
           </div>
         </Card>
