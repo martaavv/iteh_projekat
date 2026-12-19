@@ -1,11 +1,12 @@
-"use client";
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
-import type { Service } from "@/data/services";
-import Card from "@/components/ui/Card";
-import Badge from "@/components/ui/Badge";
-import SearchFilters from "@/components/services/SearchFilters";
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import type { Service } from '@/data/services';
+import Card from '@/components/ui/Card';
+import Badge from '@/components/ui/Badge';
+import SearchFilters from '@/components/services/SearchFilters';
 
 type Filters = {
   search: string;
@@ -18,23 +19,72 @@ type Filters = {
 };
 
 const emptyFilters: Filters = {
-  search: "",
-  category: "",
-  city: "",
-  providerType: "",
-  minPrice: "",
-  maxPrice: "",
-  minRating: "",
+  search: '',
+  category: '',
+  city: '',
+  providerType: '',
+  minPrice: '',
+  maxPrice: '',
+  minRating: '',
 };
 
 export default function ServicesPage() {
   const [services, setServices] = useState<Service[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState("");
-    useEffect(() => {
+  const [error, setError] = useState('');
+
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('');
+  const [city, setCity] = useState('');
+  const [providerType, setProviderType] = useState('');
+  const [minPrice, setMinPrice] = useState('');
+  const [maxPrice, setMaxPrice] = useState('');
+  const [minRating, setMinRating] = useState('');
+  const [sortBy, setSortBy] = useState('rating');
+
+  const [appliedFilters, setAppliedFilters] =
+    useState<Filters>(emptyFilters);
+
+  useEffect(() => {
     const fetchServices = async () => {
+      setIsLoading(true);
+      setError('');
+
       try {
-        const response = await fetch('/api/services');
+        const params = new URLSearchParams();
+
+        if (appliedFilters.search) {
+          params.set('search', appliedFilters.search);
+        }
+
+        if (appliedFilters.category) {
+          params.set('category', appliedFilters.category);
+        }
+
+        if (appliedFilters.city) {
+          params.set('location', appliedFilters.city);
+        }
+
+        if (appliedFilters.providerType) {
+          params.set('providerType', appliedFilters.providerType);
+        }
+
+        if (appliedFilters.minPrice) {
+          params.set('minPrice', appliedFilters.minPrice);
+        }
+
+        if (appliedFilters.maxPrice) {
+          params.set('maxPrice', appliedFilters.maxPrice);
+        }
+
+        if (appliedFilters.minRating) {
+          params.set('minRating', appliedFilters.minRating);
+        }
+
+        const query = params.toString();
+        const response = await fetch(
+          query ? `/api/services?${query}` : '/api/services'
+        );
 
         if (!response.ok) {
           throw new Error('Greška pri učitavanju usluga.');
@@ -42,7 +92,7 @@ export default function ServicesPage() {
 
         const data: Service[] = await response.json();
         setServices(data);
-      } catch (error) {
+      } catch {
         setError('Nije moguće učitati usluge. Pokušaj ponovo.');
       } finally {
         setIsLoading(false);
@@ -50,22 +100,15 @@ export default function ServicesPage() {
     };
 
     fetchServices();
-  }, []);
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("");
-  const [city, setCity] = useState("");
-  const [providerType, setProviderType] = useState("");
-  const [minPrice, setMinPrice] = useState("");
-  const [maxPrice, setMaxPrice] = useState("");
-  const [minRating, setMinRating] = useState("");
-  const [sortBy, setSortBy] = useState("rating");
+  }, [appliedFilters]);
 
-  // Čuvamo filtere koji su primenjeni klikom na Pretraži
-  const [appliedFilters, setAppliedFilters] =
-    useState<Filters>(emptyFilters);
+  const categories = [
+    ...new Set(services.map((service) => service.category)),
+  ];
 
-  const categories = [...new Set(services.map((service) => service.category))];
-  const cities = [...new Set(services.map((service) => service.city))];
+  const cities = [
+    ...new Set(services.map((service) => service.city)),
+  ];
 
   const handleSearch = () => {
     setAppliedFilters({
@@ -80,67 +123,24 @@ export default function ServicesPage() {
   };
 
   const handleResetFilters = () => {
-    setSearch("");
-    setCategory("");
-    setCity("");
-    setProviderType("");
-    setMinPrice("");
-    setMaxPrice("");
-    setMinRating("");
+    setSearch('');
+    setCategory('');
+    setCity('');
+    setProviderType('');
+    setMinPrice('');
+    setMaxPrice('');
+    setMinRating('');
     setAppliedFilters(emptyFilters);
   };
 
-  const filteredServices = services
-    .filter((service) => {
-      const matchesSearch = service.name
-        .toLowerCase()
-        .includes(appliedFilters.search.toLowerCase());
+  const filteredServices = [...services].sort((a, b) => {
+    if (sortBy === 'rating') return b.rating - a.rating;
+    if (sortBy === 'price-asc') return a.price - b.price;
+    if (sortBy === 'price-desc') return b.price - a.price;
+    return 0;
+  });
 
-      const matchesCategory =
-        appliedFilters.category === "" ||
-        service.category.toLowerCase() ===
-          appliedFilters.category.toLowerCase();
-
-      const matchesCity =
-        appliedFilters.city === "" ||
-        service.city.toLowerCase() ===
-          appliedFilters.city.toLowerCase();
-
-      const matchesProviderType =
-        !appliedFilters.providerType ||
-        service.providerType === appliedFilters.providerType;
-
-      const matchesMinPrice =
-        appliedFilters.minPrice === "" ||
-        service.price >= Number(appliedFilters.minPrice);
-
-      const matchesMaxPrice =
-        appliedFilters.maxPrice === "" ||
-        service.price <= Number(appliedFilters.maxPrice);
-
-      const matchesMinRating =
-        appliedFilters.minRating === "" ||
-        service.rating >= Number(appliedFilters.minRating);
-
-      return (
-        service.isActive &&
-        matchesSearch &&
-        matchesCategory &&
-        matchesCity &&
-        matchesProviderType &&
-        matchesMinPrice &&
-        matchesMaxPrice &&
-        matchesMinRating
-      );
-    })
-    .sort((a, b) => {
-      if (sortBy === "rating") return b.rating - a.rating;
-      if (sortBy === "price-asc") return a.price - b.price;
-      if (sortBy === "price-desc") return b.price - a.price;
-      return 0;
-    });
-
-      if (isLoading) {
+  if (isLoading) {
     return (
       <main className="min-h-screen bg-[#F5F7FA] px-6 py-10">
         <div className="mx-auto max-w-6xl text-center text-gray-600">
@@ -156,9 +156,19 @@ export default function ServicesPage() {
         <div className="mx-auto max-w-6xl text-center text-red-600">
           {error}
         </div>
+        <div className="mt-4 text-center">
+          <button
+            type="button"
+            onClick={() => setAppliedFilters({ ...appliedFilters })}
+            className="rounded-lg bg-[#16A6A1] px-4 py-2 text-sm font-medium text-white"
+          >
+            Pokušaj ponovo
+          </button>
+        </div>
       </main>
     );
   }
+
   return (
     <main className="min-h-screen bg-[#F5F7FA] px-6 py-10">
       <div className="mx-auto max-w-6xl">
@@ -192,10 +202,9 @@ export default function ServicesPage() {
           onReset={handleResetFilters}
         />
 
-        {/* Broj rezultata + Sortiranje */}
         <div className="mb-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <p className="text-sm font-medium text-gray-600">
-            Pronađeno usluga:{" "}
+            Pronađeno usluga:{' '}
             <span className="font-semibold text-[#172B4D]">
               {filteredServices.length}
             </span>
@@ -245,7 +254,7 @@ export default function ServicesPage() {
                   <Badge variant="info">{service.category}</Badge>
                   <span className="inline-flex items-center gap-1 text-sm font-medium text-gray-700">
                     <span className="text-amber-400">★</span>
-                    {service.rating}{" "}
+                    {service.rating}{' '}
                     <span className="font-normal text-gray-400">
                       ({service.reviewCount})
                     </span>
@@ -269,14 +278,11 @@ export default function ServicesPage() {
                       stroke="currentColor"
                       strokeWidth={2}
                     >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 14a7 7 0 0 0-7 7h14a7 7 0 0 0-7-7Z"
-                      />
+                      <circle cx="12" cy="7" r="4" />
+                      <path d="M5 21a7 7 0 0 1 14 0" />
                     </svg>
                     <span>Provajder: {service.providerName}</span>
-                    {service.providerType === "USLUZNO PREDUZECE" && (
+                    {service.providerType === 'USLUZNO PREDUZECE' && (
                       <svg
                         className="h-4 w-4 shrink-0 text-[#16A6A1]"
                         viewBox="0 0 24 24"
@@ -300,16 +306,8 @@ export default function ServicesPage() {
                       stroke="currentColor"
                       strokeWidth={2}
                     >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"
-                      />
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z"
-                      />
+                      <path d="M12 21s-7.5-4.1-7.5-10.5a7.5 7.5 0 1 1 15 0C19.5 16.9 12 21 12 21Z" />
+                      <circle cx="12" cy="10.5" r="3" />
                     </svg>
                     <span>Lokacija: {service.city}</span>
                   </div>
@@ -323,11 +321,7 @@ export default function ServicesPage() {
                       strokeWidth={2}
                     >
                       <circle cx="12" cy="12" r="9" />
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M12 7v5l3 2"
-                      />
+                      <path d="M12 7v5l3 2" />
                     </svg>
                     <span>Trajanje: {service.durationMinutes} min</span>
                   </div>
@@ -335,7 +329,7 @@ export default function ServicesPage() {
 
                 <div className="mt-auto flex items-center justify-between border-t border-gray-100 pt-4">
                   <span className="text-lg font-bold text-[#172B4D]">
-                    {service.price.toLocaleString("sr-RS")} RSD
+                    {Number(service.price).toLocaleString('sr-RS')} RSD
                   </span>
 
                   <Link

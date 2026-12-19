@@ -1,15 +1,21 @@
-import BookingForm from '@/components/bookings/BookingForm';
-import Rating from '@/components/reviews/Rating';
-import ReviewForm from '@/components/reviews/ReviewForm';
-import ReviewList, { type Review } from '@/components/reviews/ReviewList';
 
-import Link from "next/link";
-import { notFound } from "next/navigation";
-import { eq, and, sql } from 'drizzle-orm';
+import BookingForm from '@/components/bookings/BookingForm';
+
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { eq, and, sql, asc } from 'drizzle-orm';
+
 import { db } from '@/db';
-import { servisi, profilProvajdera, bookings, ocene } from '@/db/schema';
-import Card from "@/components/ui/Card";
-import Badge from "@/components/ui/Badge";
+import {
+  servisi,
+  profilProvajdera,
+  bookings,
+  ocene,
+  dostupnost,
+} from '@/db/schema';
+
+import Card from '@/components/ui/Card';
+import Badge from '@/components/ui/Badge';
 
 type ServiceDetailsPageProps = {
   params: Promise<{ id: string }>;
@@ -28,6 +34,7 @@ export default async function ServiceDetailsPage({
       price: servisi.cena,
       durationMinutes: servisi.durationMinutes,
       category: servisi.kategorija,
+      providerProfileId: profilProvajdera.id,
       providerName: profilProvajdera.name,
       providerType: profilProvajdera.provajderTip,
       city: profilProvajdera.grad,
@@ -56,67 +63,113 @@ export default async function ServiceDetailsPage({
     notFound();
   }
 
+  // Provera uslova za verifikaciju uslužnog preduzeća
+  const [providerStats] = await db
+    .select({
+      completedServices: sql<number>`count(distinct ${bookings.id})::int`,
+      averageRating: sql<number>`coalesce(avg(${ocene.rating}), 0)::float`,
+    })
+    .from(bookings)
+    .leftJoin(ocene, eq(ocene.bookingId, bookings.id))
+    .where(
+      and(
+        eq(bookings.providerProfileId, service.providerProfileId),
+        eq(bookings.status, 'ZAVRSENO')
+      )
+    );
+
+  const isVerified =
+    service.providerType === 'USLUZNO PREDUZECE' &&
+    Number(providerStats.completedServices) >= 10 &&
+    Number(providerStats.averageRating) > 4.5;
+
+  // Dohvatanje slobodnih termina za ovu uslugu
+  const availableSlots = await db
+    .select({
+      id: dostupnost.id,
+      startTime: dostupnost.pocetak,
+      endTime: dostupnost.kraj,
+    })
+    .from(dostupnost)
+    .where(
+      and(
+        eq(dostupnost.providerProfileId, service.providerProfileId),
+        eq(dostupnost.jeDostupno, true),
+        sql`${dostupnost.pocetak} > NOW()`,
+        sql`EXTRACT(EPOCH FROM (${dostupnost.kraj} - ${dostupnost.pocetak})) / 60 = ${service.durationMinutes}`
+      )
+    )
+    .orderBy(asc(dostupnost.pocetak));
+
   return (
-    <main className="min-h-screen bg-[#F5F7FA] px-6 py-12">
-      <div className="mx-auto max-w-4xl">
+    <main className='min-h-screen bg-[#F5F7FA] px-6 py-12'>
+      <div className='mx-auto max-w-4xl'>
         <Link
-          href="/services"
-          className="mb-6 inline-block text-sm font-medium text-[#138C88] hover:underline"
+          href='/services'
+          className='mb-6 inline-block text-sm font-medium text-[#138C88] hover:underline'
         >
           ← Nazad na usluge
         </Link>
 
         <Card>
-          <div className="mb-5 flex items-center justify-between gap-3">
-            <Badge variant="info">{service.category}</Badge>
-            <span className="text-sm text-gray-600">
-              ★ {service.rating} ({service.reviewCount} recenzija)
+          <div className='mb-5 flex items-center justify-between gap-3'>
+            <Badge variant='info'>{service.category}</Badge>
+            <span className='text-sm text-gray-600'>
+              ★ {Number(service.rating).toFixed(1)} ({service.reviewCount} recenzija)
             </span>
           </div>
 
-          <h1 className="text-3xl font-bold text-[#172B4D]">
+          <h1 className='text-3xl font-bold text-[#172B4D]'>
             {service.name}
           </h1>
 
-          <p className="mt-4 text-gray-600">{service.description}</p>
+          <p className='mt-4 text-gray-600'>{service.description}</p>
 
-          <div className="mt-8 grid gap-5 sm:grid-cols-2">
+          <div className='mt-8 grid gap-5 sm:grid-cols-2'>
             <div>
-              <p className="text-sm text-gray-500">Cena</p>
-              <p className="mt-1 text-xl font-bold text-[#172B4D]">
-                {Number(service.price).toLocaleString("sr-RS")} RSD
+              <p className='text-sm text-gray-500'>Cena</p>
+              <p className='mt-1 text-xl font-bold text-[#172B4D]'>
+                {Number(service.price).toLocaleString('sr-RS')} RSD
               </p>
             </div>
 
             <div>
-              <p className="text-sm text-gray-500">Trajanje</p>
-              <p className="mt-1 font-semibold text-[#172B4D]">
+              <p className='text-sm text-gray-500'>Trajanje</p>
+              <p className='mt-1 font-semibold text-[#172B4D]'>
                 {service.durationMinutes} minuta
               </p>
             </div>
 
             <div>
-              <p className="text-sm text-gray-500">Pružalac usluge</p>
-              <p className="mt-1 font-semibold text-[#172B4D]">
-                {service.providerName}
-              </p>
+              <p className='text-sm text-gray-500'>Pružalac usluge</p>
+              <div className='mt-1 flex flex-wrap items-center gap-2'>
+                <p className='font-semibold text-[#172B4D]'>
+                  {service.providerName}
+                </p>
+
+                {isVerified && (
+                  <Badge variant='info'>Verifikovan</Badge>
+                )}
+              </div>
             </div>
 
             <div>
-              <p className="text-sm text-gray-500">Lokacija</p>
-              <p className="mt-1 font-semibold text-[#172B4D]">
+              <p className='text-sm text-gray-500'>Lokacija</p>
+              <p className='mt-1 font-semibold text-[#172B4D]'>
                 {service.city}, {service.address}
               </p>
             </div>
           </div>
 
-          <div className="mt-8 border-t border-gray-100 pt-6">
-            <h2 className="mb-4 text-xl font-semibold text-[#172B4D]">
+          <div className='mt-8 border-t border-gray-100 pt-6'>
+            <h2 className='mb-4 text-xl font-semibold text-[#172B4D]'>
               Rezerviši uslugu
             </h2>
+
             <BookingForm
               serviceId={service.id}
               price={Number(service.price)}
+              availableSlots={availableSlots}
             />
           </div>
         </Card>

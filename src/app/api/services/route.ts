@@ -1,11 +1,80 @@
-import { NextResponse } from 'next/server';
-import { eq, and, sql } from 'drizzle-orm';
+
+import { NextRequest, NextResponse } from 'next/server';
+import { eq, and, sql, ilike, or, gte, lte } from 'drizzle-orm';
 
 import { db } from '@/db';
 import { servisi, profilProvajdera, ocene, bookings } from '@/db/schema';
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
+    const searchParams = request.nextUrl.searchParams;
+
+    const search = searchParams.get('search');
+    const category = searchParams.get('category');
+    const location = searchParams.get('location');
+    const minPrice = searchParams.get('minPrice');
+    const maxPrice = searchParams.get('maxPrice');
+    const providerType = searchParams.get('providerType');
+    const minRating = searchParams.get('minRating');
+
+    const conditions = [
+      eq(servisi.jeAktivan, true),
+    ];
+
+    // Pretraga po nazivu usluge
+    if (search) {
+      conditions.push(
+        or(
+          ilike(servisi.name, `%${search}%`),
+          ilike(servisi.opis, `%${search}%`),
+          ilike(servisi.kategorija, `%${search}%`)
+        )!
+      );
+    }
+
+    // Filter po kategoriji
+    if (category) {
+      conditions.push(
+        ilike(servisi.kategorija, `%${category}%`)
+      );
+    }
+
+    // Pretraga po gradu ili adresi
+    if (location) {
+      conditions.push(
+        or(
+          ilike(profilProvajdera.grad, `%${location}%`),
+          ilike(profilProvajdera.adresa, `%${location}%`)
+        )!
+      );
+    }
+
+    // Filter po minimalnoj ceni
+    if (minPrice && Number.isFinite(Number(minPrice))) {
+      conditions.push(
+        gte(servisi.cena, minPrice)
+      );
+    }
+
+    // Filter po maksimalnoj ceni
+    if (maxPrice && Number.isFinite(Number(maxPrice))) {
+      conditions.push(
+        lte(servisi.cena, maxPrice)
+      );
+    }
+
+    // Filter po tipu pružaoca
+    if (providerType) {
+      conditions.push(
+        eq(profilProvajdera.provajderTip, providerType as typeof profilProvajdera.provajderTip.enumValues[number])
+      );
+    }
+
+    const ratingFilter =
+      minRating && Number.isFinite(Number(minRating))
+        ? Math.min(5, Math.max(0, Number(minRating)))
+        : 0;
+
     const result = await db
       .select({
         id: servisi.id,
@@ -35,10 +104,10 @@ export async function GET() {
         )
       )
       .leftJoin(ocene, eq(ocene.bookingId, bookings.id))
-      .where(eq(servisi.jeAktivan, true))
-      .groupBy(
-        servisi.id,
-        profilProvajdera.id
+      .where(and(...conditions))
+      .groupBy(servisi.id, profilProvajdera.id)
+      .having(
+        sql`coalesce(avg(${ocene.rating}), 0) >= ${ratingFilter}`
       );
 
     return NextResponse.json(result);
@@ -51,3 +120,4 @@ export async function GET() {
     );
   }
 }
+

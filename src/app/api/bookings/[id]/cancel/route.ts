@@ -60,7 +60,9 @@ export async function PATCH(
             eq(bookings.korisnikId, user.id)
           )
         )
-        .limit(1);
+        .limit(1)
+        .for('update');
+        
 
       if (!booking) {
         return {
