@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -5,6 +6,7 @@ import { useEffect, useState } from 'react';
 import Card from '@/components/ui/Card';
 import Badge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
+import ReviewForm from '@/components/reviews/ReviewForm';
 
 type Booking = {
   id: number;
@@ -53,6 +55,7 @@ export default function MyBookingsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [cancelingId, setCancelingId] = useState<number | null>(null);
+  const [reviewBookingId, setReviewBookingId] = useState<number | null>(null);
 
   // Preuzimanje rezervacija iz baze
   async function loadBookings() {
@@ -110,7 +113,6 @@ export default function MyBookingsPage() {
         throw new Error(data.message || 'Otkazivanje nije uspelo.');
       }
 
-      // Osvežavanje rezervacija nakon otkazivanja
       await loadBookings();
     } catch (error) {
       setError(
@@ -194,27 +196,49 @@ export default function MyBookingsPage() {
 
                     {(booking.status === 'NA CEKANJU' ||
                       booking.status === 'POTVRDJENO') && (
-                        <Button
-                          variant='danger'
-                          size='small'
-                          loading={cancelingId === booking.id}
-                          onClick={() => handleCancel(booking.id)}
-                        >
-                          Otkaži rezervaciju
-                        </Button>
-                      )}
+                      <Button
+                        variant='danger'
+                        size='small'
+                        loading={cancelingId === booking.id}
+                        onClick={() => handleCancel(booking.id)}
+                      >
+                        Otkaži rezervaciju
+                      </Button>
+                    )}
 
                     {booking.status === 'ZAVRSENO' && (
                       <Button
                         variant='outline'
                         size='small'
-                        disabled
+                        onClick={() =>
+                          setReviewBookingId(
+                            reviewBookingId === booking.id
+                              ? null
+                              : booking.id
+                          )
+                        }
                       >
-                        Ostavi recenziju
+                        {reviewBookingId === booking.id
+                          ? 'Zatvori formu'
+                          : 'Ostavi recenziju'}
                       </Button>
                     )}
                   </div>
                 </div>
+
+                {booking.status === 'ZAVRSENO' &&
+                  reviewBookingId === booking.id && (
+                    <div className='mt-6 border-t border-gray-100 pt-6'>
+                      <h3 className='mb-4 text-lg font-semibold text-[#172B4D]'>
+                        Oceni uslugu: {booking.serviceName}
+                      </h3>
+
+                      <ReviewForm
+                        bookingId={booking.id}
+                        onSuccess={loadBookings}
+                      />
+                    </div>
+                  )}
               </Card>
             ))}
           </div>

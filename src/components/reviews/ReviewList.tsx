@@ -1,10 +1,11 @@
+
 import Rating from './Rating';
 
 export type Review = {
   id: number;
   userName: string;
   rating: number;
-  comment: string;
+  comment: string | null;
   createdAt: string;
 };
 
@@ -44,9 +45,11 @@ export default function ReviewList({ reviews }: ReviewListProps) {
             <Rating rating={review.rating} showCount={false} />
           </div>
 
-          <p className='mt-4 text-gray-600'>
-            {review.comment}
-          </p>
+          {review.comment && (
+            <p className='mt-4 text-gray-600'>
+              {review.comment}
+            </p>
+          )}
         </article>
       ))}
     </div>

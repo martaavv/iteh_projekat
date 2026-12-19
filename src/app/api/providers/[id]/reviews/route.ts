@@ -35,7 +35,7 @@ export async function GET(
         rating: ocene.rating,
         comment: ocene.comment,
         createdAt: ocene.kreirano,
-        customerName: korisnici.email,
+        userName: korisnici.email,
       })
       .from(ocene)
       .innerJoin(bookings, eq(ocene.bookingId, bookings.id))

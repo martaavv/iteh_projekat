@@ -1,9 +1,10 @@
 
 import BookingForm from '@/components/bookings/BookingForm';
+import ReviewList from '@/components/reviews/ReviewList';
 
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { eq, and, sql, asc } from 'drizzle-orm';
+import { eq, and, sql, asc, desc } from 'drizzle-orm';
 
 import { db } from '@/db';
 import {
@@ -12,6 +13,7 @@ import {
   bookings,
   ocene,
   dostupnost,
+  korisnici,
 } from '@/db/schema';
 
 import Card from '@/components/ui/Card';
@@ -101,6 +103,31 @@ export default async function ServiceDetailsPage({
     )
     .orderBy(asc(dostupnost.pocetak));
 
+  // Dohvatanje recenzija za ovu uslugu
+  const reviewsData = await db
+    .select({
+      id: ocene.id,
+      userName: korisnici.email,
+      rating: ocene.rating,
+      comment: ocene.comment,
+      createdAt: ocene.kreirano,
+    })
+    .from(ocene)
+    .innerJoin(bookings, eq(ocene.bookingId, bookings.id))
+    .innerJoin(korisnici, eq(ocene.korisnikId, korisnici.id))
+    .where(
+      and(
+        eq(bookings.servisId, service.id),
+        eq(bookings.status, 'ZAVRSENO')
+      )
+    )
+    .orderBy(desc(ocene.kreirano));
+
+  const reviews = reviewsData.map((review) => ({
+    ...review,
+    createdAt: String(review.createdAt),
+  }));
+
   return (
     <main className='min-h-screen bg-[#F5F7FA] px-6 py-12'>
       <div className='mx-auto max-w-4xl'>
@@ -114,6 +141,7 @@ export default async function ServiceDetailsPage({
         <Card>
           <div className='mb-5 flex items-center justify-between gap-3'>
             <Badge variant='info'>{service.category}</Badge>
+
             <span className='text-sm text-gray-600'>
               ★ {Number(service.rating).toFixed(1)} ({service.reviewCount} recenzija)
             </span>
@@ -123,7 +151,9 @@ export default async function ServiceDetailsPage({
             {service.name}
           </h1>
 
-          <p className='mt-4 text-gray-600'>{service.description}</p>
+          <p className='mt-4 text-gray-600'>
+            {service.description}
+          </p>
 
           <div className='mt-8 grid gap-5 sm:grid-cols-2'>
             <div>
@@ -142,6 +172,7 @@ export default async function ServiceDetailsPage({
 
             <div>
               <p className='text-sm text-gray-500'>Pružalac usluge</p>
+
               <div className='mt-1 flex flex-wrap items-center gap-2'>
                 <p className='font-semibold text-[#172B4D]'>
                   {service.providerName}
@@ -171,6 +202,20 @@ export default async function ServiceDetailsPage({
               price={Number(service.price)}
               availableSlots={availableSlots}
             />
+          </div>
+
+          <div className='mt-8 border-t border-gray-100 pt-6'>
+            <div className='mb-4'>
+              <h2 className='text-xl font-semibold text-[#172B4D]'>
+                Recenzije korisnika
+              </h2>
+
+              <p className='mt-1 text-sm text-gray-500'>
+                Iskustva korisnika koji su završili ovu uslugu.
+              </p>
+            </div>
+
+            <ReviewList reviews={reviews} />
           </div>
         </Card>
       </div>
