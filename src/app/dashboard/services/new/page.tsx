@@ -7,15 +7,15 @@ import ServiceForm, {
   type ServiceInput,
 } from "@/components/services/ServiceForm";
 
-import { addService } from "@/lib/validations/services/service-storage";
+import { createService } from "@/lib/validations/services/service-data";
 
 export default function NewServicePage() {
   const router = useRouter();
 
-  function handleSubmit(data: ServiceInput) {
-    addService(data);
-    router.push("/dashboard/services");
-  }
+  async function handleSubmit(data: ServiceInput) {
+  await createService(data);
+  router.push("/dashboard/services");
+}
 
   return (
     <main className="min-h-screen bg-[#F5F7FA] p-4 text-[#172B4D] md:p-8">

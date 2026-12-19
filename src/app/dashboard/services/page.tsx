@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
 import ServiceCard from "@/components/services/ServiceCard";
@@ -10,11 +10,11 @@ import ServiceForm, {
 } from "@/components/services/ServiceForm";
 
 import {
-  loadServices,
-  editService,
-  removeService,
+  getServices,
+  updateService,
+  deleteService,
   type Service,
-} from "@/lib/validations/services/service-storage";
+} from "@/lib/validations/services/service-data";
 
 export default function ServicesPage() {
   const [services, setServices] = useState<Service[]>([]);
@@ -22,51 +22,112 @@ export default function ServicesPage() {
   const [editingService, setEditingService] =
     useState<Service | null>(null);
 
-  const [loaded, setLoaded] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
+  const actionInProgress = useRef(false);
+
   useEffect(() => {
-    try {
-      setServices(loadServices());
-    } catch {
-      setError("Nije moguće učitati lokalne podatke.");
-    } finally {
-      setLoaded(true);
+    let cancelled = false;
+
+    async function loadData() {
+      try {
+        const data = await getServices();
+
+        if (!cancelled) {
+          setServices(data);
+        }
+      } catch {
+        if (!cancelled) {
+          setLoadFailed(true);
+          setError("Nije moguće učitati usluge.");
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
     }
+
+    void loadData();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  function handleEdit(data: ServiceInput) {
-    if (!editingService) return;
-
-    editService(editingService.id, data);
-
-    setServices(loadServices());
-    setEditingService(null);
-    setMessage("Usluga je uspešno izmenjena.");
+  async function refreshServices() {
+    try {
+      const data = await getServices();
+      setServices(data);
+      setLoadFailed(false);
+    } catch {
+      setLoadFailed(true);
+      setError(
+        "Nije moguće osvežiti listu usluga. Ponovo učitajte stranicu."
+      );
+    }
   }
 
-  function handleDelete(service: Service) {
+  async function handleEdit(data: ServiceInput) {
+    if (!editingService || actionInProgress.current) {
+      return;
+    }
+
+    actionInProgress.current = true;
+    setBusy(true);
+    setError("");
+    setMessage("");
+
+    try {
+      await updateService(editingService.id, data);
+
+      setEditingService(null);
+      setMessage("Usluga je uspešno izmenjena.");
+
+      await refreshServices();
+    } finally {
+      actionInProgress.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function handleDelete(service: Service) {
+    if (actionInProgress.current) return;
+
     const confirmed = window.confirm(
       `Da li ste sigurni da želite da obrišete uslugu "${service.name}"?`
     );
 
     if (!confirmed) return;
 
+    actionInProgress.current = true;
+    setBusy(true);
+    setError("");
+    setMessage("");
+
     try {
-      setError("");
-
-      removeService(service.id);
-
-      setServices(loadServices());
+      await deleteService(service.id);
 
       if (editingService?.id === service.id) {
         setEditingService(null);
       }
 
       setMessage("Usluga je uspešno obrisana.");
-    } catch {
-      setError("Brisanje usluge nije uspelo.");
+
+      await refreshServices();
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Brisanje usluge nije uspelo."
+      );
+    } finally {
+      actionInProgress.current = false;
+      setBusy(false);
     }
   }
 
@@ -127,10 +188,33 @@ export default function ServicesPage() {
           Lista usluga ({services.length})
         </h2>
 
-        {!loaded ? (
-          <p className="text-gray-500">
+        {busy && (
+          <p
+            role="status"
+            className="mb-4 text-sm text-gray-500"
+          >
+            Obrada zahteva...
+          </p>
+        )}
+
+        {loading ? (
+          <p role="status" className="text-gray-500">
             Učitavanje usluga...
           </p>
+        ) : loadFailed ? (
+          <div className="rounded-xl bg-white p-10 text-center shadow-sm">
+            <h3 className="text-xl font-semibold">
+              Usluge nisu učitane
+            </h3>
+
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="mt-5 rounded-lg bg-[#16A6A1] px-6 py-3 font-semibold text-white"
+            >
+              Pokušaj ponovo
+            </button>
+          </div>
         ) : services.length === 0 ? (
           <div className="rounded-xl bg-white p-10 text-center shadow-sm">
             <h3 className="text-xl font-semibold">
@@ -149,27 +233,36 @@ export default function ServicesPage() {
             </Link>
           </div>
         ) : (
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {services.map((service) => (
-              <ServiceCard
-                key={service.id}
-                name={service.name}
-                opis={service.opis}
-                cena={service.cena}
-                durationMinutes={service.durationMinutes}
-                kategorija={service.kategorija}
-                onEdit={() => {
-                  setMessage("");
-                  setEditingService(service);
-                  window.scrollTo({
-                    top: 0,
-                    behavior: "smooth",
-                  });
-                }}
-                onDelete={() => handleDelete(service)}
-              />
-            ))}
-          </div>
+          <fieldset
+            disabled={busy}
+            className={busy ? "opacity-70" : ""}
+          >
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {services.map((service) => (
+                <ServiceCard
+                  key={service.id}
+                  name={service.name}
+                  opis={service.opis}
+                  cena={service.cena}
+                  durationMinutes={service.durationMinutes}
+                  kategorija={service.kategorija}
+                  onEdit={() => {
+                    setMessage("");
+                    setError("");
+                    setEditingService(service);
+
+                    window.scrollTo({
+                      top: 0,
+                      behavior: "smooth",
+                    });
+                  }}
+                  onDelete={() => {
+                    void handleDelete(service);
+                  }}
+                />
+              ))}
+            </div>
+          </fieldset>
         )}
       </div>
     </main>
