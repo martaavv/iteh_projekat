@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import type { Availability } from
-  "@/lib/validations/availability/availability-storage";
+  "@/lib/api/availability-client";
 
 type AvailabilityCalendarProps = {
   availability: Availability[];

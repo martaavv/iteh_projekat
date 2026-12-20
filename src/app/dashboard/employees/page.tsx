@@ -1,54 +1,109 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import EmployeeForm from "@/components/employees/EmployeeForm";
 
 import type { EmployeeData } from "@/lib/validations/employee";
 
 import {
-  loadEmployees,
-  addEmployee,
-  editEmployee,
-  removeEmployee,
+  getMyEmployees,
+  createEmployee,
+  updateEmployee,
+  deleteEmployee,
   type Employee,
-} from "@/lib/validations/employees/employee-storage";
+} from "@/lib/api/employees-client";
 
 export default function EmployeesPage() {
   const [employees, setEmployees] = useState<Employee[]>([]);
-
   const [editingEmployee, setEditingEmployee] =
     useState<Employee | null>(null);
 
   const [showForm, setShowForm] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
+  const actionInProgress = useRef(false);
+
   useEffect(() => {
-    try {
-      setEmployees(loadEmployees());
-    } catch {
-      setError("Nije moguće učitati zaposlene.");
-    } finally {
-      setLoaded(true);
+    let cancelled = false;
+
+    async function load() {
+      try {
+        const data = await getMyEmployees();
+
+        if (!cancelled) {
+          setEmployees(data);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setLoadFailed(true);
+          setError(
+            error instanceof Error
+              ? error.message
+              : "Nije moguće učitati zaposlene."
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setLoaded(true);
+        }
+      }
     }
+
+    void load();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  function handleSubmit(data: EmployeeData) {
+  async function handleSubmit(data: EmployeeData) {
+    if (actionInProgress.current) return;
+
+    actionInProgress.current = true;
+    setBusy(true);
     setError("");
+    setMessage("");
 
-    if (editingEmployee) {
-      editEmployee(editingEmployee.id, data);
-      setMessage("Podaci o zaposlenom su uspešno izmenjeni.");
-    } else {
-      addEmployee(data);
-      setMessage("Zaposleni je uspešno dodat.");
+    try {
+      if (editingEmployee) {
+        const updated = await updateEmployee(
+          editingEmployee.id,
+          data
+        );
+
+        setEmployees((previous) =>
+          previous.map((employee) =>
+            employee.id === updated.id
+              ? updated
+              : employee
+          )
+        );
+
+        setMessage(
+          "Podaci o zaposlenom su uspešno izmenjeni."
+        );
+      } else {
+        const created = await createEmployee(data);
+
+        setEmployees((previous) => [
+          ...previous,
+          created,
+        ]);
+
+        setMessage("Zaposleni je uspešno dodat.");
+      }
+
+      setEditingEmployee(null);
+      setShowForm(false);
+    } finally {
+      actionInProgress.current = false;
+      setBusy(false);
     }
-
-    setEmployees(loadEmployees());
-    setEditingEmployee(null);
-    setShowForm(false);
   }
 
   function handleEdit(employee: Employee) {
@@ -63,19 +118,28 @@ export default function EmployeesPage() {
     });
   }
 
-  function handleDelete(employee: Employee) {
+  async function handleDelete(employee: Employee) {
+    if (actionInProgress.current) return;
+
     const confirmed = window.confirm(
       `Da li ste sigurni da želite da obrišete zaposlenog ${employee.ime} ${employee.prezime}?`
     );
 
     if (!confirmed) return;
 
-    try {
-      setError("");
-      setMessage("");
+    actionInProgress.current = true;
+    setBusy(true);
+    setError("");
+    setMessage("");
 
-      removeEmployee(employee.id);
-      setEmployees(loadEmployees());
+    try {
+      await deleteEmployee(employee.id);
+
+      setEmployees((previous) =>
+        previous.filter(
+          (item) => item.id !== employee.id
+        )
+      );
 
       if (editingEmployee?.id === employee.id) {
         setEditingEmployee(null);
@@ -83,8 +147,67 @@ export default function EmployeesPage() {
       }
 
       setMessage("Zaposleni je uspešno obrisan.");
-    } catch {
-      setError("Brisanje zaposlenog nije uspelo.");
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Brisanje zaposlenog nije uspelo."
+      );
+    } finally {
+      actionInProgress.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function handleToggleActive(employee: Employee) {
+    if (actionInProgress.current) return;
+
+    const confirmed = window.confirm(
+      `Da li želite da ${
+        employee.active ? "deaktivirate" : "aktivirate"
+      } zaposlenog ${employee.ime} ${employee.prezime}?`
+    );
+
+    if (!confirmed) return;
+
+    actionInProgress.current = true;
+    setBusy(true);
+    setError("");
+    setMessage("");
+
+    try {
+      const updated = await updateEmployee(
+        employee.id,
+        {
+          active: !employee.active,
+        }
+      );
+
+      setEmployees((previous) =>
+        previous.map((item) =>
+          item.id === updated.id ? updated : item
+        )
+      );
+
+      if (editingEmployee?.id === employee.id) {
+        setEditingEmployee(null);
+        setShowForm(false);
+      }
+
+      setMessage(
+        updated.active
+          ? "Zaposleni je uspešno aktiviran."
+          : "Zaposleni je uspešno deaktiviran."
+      );
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Promena statusa zaposlenog nije uspela."
+      );
+    } finally {
+      actionInProgress.current = false;
+      setBusy(false);
     }
   }
 
@@ -109,21 +232,18 @@ export default function EmployeesPage() {
 
           <button
             type="button"
+            disabled={!loaded || loadFailed || busy}
             onClick={() => {
               setEditingEmployee(null);
               setMessage("");
               setError("");
               setShowForm(true);
             }}
-            className="rounded-lg bg-[#16A6A1] px-6 py-3 font-semibold text-white hover:bg-[#138985]"
+            className="rounded-lg bg-[#16A6A1] px-6 py-3 font-semibold text-white hover:bg-[#138985] disabled:opacity-50"
           >
             + Novi zaposleni
           </button>
         </div>
-
-        <p className="mb-6 rounded-lg border border-gray-200 bg-white p-3 text-sm text-gray-600">
-          Demo režim — podaci se čuvaju lokalno u browseru.
-        </p>
 
         {message && (
           <div
@@ -160,6 +280,14 @@ export default function EmployeesPage() {
           <p className="text-gray-500">
             Učitavanje zaposlenih...
           </p>
+        ) : loadFailed ? (
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="rounded-lg border border-gray-300 bg-white px-4 py-2"
+          >
+            Pokušaj ponovo
+          </button>
         ) : employees.length === 0 ? (
           <div className="rounded-xl bg-white p-10 text-center shadow-sm">
             <h3 className="text-xl font-semibold">
@@ -178,6 +306,7 @@ export default function EmployeesPage() {
                   <th className="p-4">Ime i prezime</th>
                   <th className="p-4">Email</th>
                   <th className="p-4">Telefon</th>
+                  <th className="p-4">Status</th>
                   <th className="p-4">Akcije</th>
                 </tr>
               </thead>
@@ -201,19 +330,50 @@ export default function EmployeesPage() {
                     </td>
 
                     <td className="p-4">
+                      <span
+                        className={`rounded-full px-3 py-1 text-sm font-medium ${
+                          employee.active
+                            ? "bg-green-100 text-green-700"
+                            : "bg-gray-100 text-gray-600"
+                        }`}
+                      >
+                        {employee.active
+                          ? "Aktivan"
+                          : "Neaktivan"}
+                      </span>
+                    </td>
+
+                    <td className="p-4">
                       <div className="flex flex-wrap gap-2">
                         <button
                           type="button"
+                          disabled={busy}
                           onClick={() => handleEdit(employee)}
-                          className="rounded-lg border border-[#16A6A1] px-4 py-2 font-medium text-[#138985] hover:bg-teal-50"
+                          className="rounded-lg border border-[#16A6A1] px-4 py-2 font-medium text-[#138985] hover:bg-teal-50 disabled:opacity-50"
                         >
                           Izmeni
                         </button>
 
                         <button
                           type="button"
-                          onClick={() => handleDelete(employee)}
-                          className="rounded-lg border border-red-200 px-4 py-2 font-medium text-red-600 hover:bg-red-50"
+                          disabled={busy}
+                          onClick={() =>
+                            handleToggleActive(employee)
+                          }
+                          className="rounded-lg border border-gray-300 px-4 py-2 font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-50"
+                        >
+                          {employee.active
+                            ? "Deaktiviraj"
+                            : "Aktiviraj"}
+                        </button>
+
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() =>
+                            handleDelete(employee)
+                          }
+                          className="rounded-lg border border-red-200 px-4 py-2 font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
                         >
                           Obriši
                         </button>

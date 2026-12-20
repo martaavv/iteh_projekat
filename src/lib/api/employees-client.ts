@@ -5,7 +5,6 @@ import type {
   UpdateEmployeeData,
 } from "@/lib/validations/employee";
 
-// Tip podataka koje vraća backend
 type EmployeeResponse = {
   id: number;
   providerProfileId: number;
@@ -13,15 +12,15 @@ type EmployeeResponse = {
   prezime: string;
   email: string | null;
   telefon: string | null;
+  active: boolean;
 };
 
-// Tip podataka koji koristi frontend
 export type Employee = EmployeeData & {
   id: number;
   providerProfileId: number;
+  active: boolean;
 };
 
-// Prilagođavanje podataka za frontend
 function normalizeEmployee(
   employee: EmployeeResponse
 ): Employee {
@@ -32,10 +31,10 @@ function normalizeEmployee(
     prezime: employee.prezime,
     email: employee.email ?? "",
     telefon: employee.telefon ?? "",
+    active: employee.active,
   };
 }
 
-// Pregled zaposlenih u sopstvenom preduzeću
 export async function getMyEmployees(): Promise<Employee[]> {
   const employees = await apiRequest<EmployeeResponse[]>(
     "/api/employees"
@@ -44,7 +43,6 @@ export async function getMyEmployees(): Promise<Employee[]> {
   return employees.map(normalizeEmployee);
 }
 
-// Dodavanje novog zaposlenog
 export async function createEmployee(
   data: EmployeeData
 ): Promise<Employee> {
@@ -59,7 +57,6 @@ export async function createEmployee(
   return normalizeEmployee(employee);
 }
 
-// Izmena postojećeg zaposlenog
 export async function updateEmployee(
   id: number,
   data: UpdateEmployeeData
@@ -75,7 +72,6 @@ export async function updateEmployee(
   return normalizeEmployee(employee);
 }
 
-// Brisanje zaposlenog
 export async function deleteEmployee(
   id: number
 ): Promise<{ message: string }> {

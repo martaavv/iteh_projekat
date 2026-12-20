@@ -40,12 +40,16 @@ export default function ServicesPage() {
         if (!cancelled) {
           setServices(data);
         }
-      } catch {
-        if (!cancelled) {
-          setLoadFailed(true);
-          setError("Nije moguće učitati usluge.");
-        }
-      } finally {
+      } catch (error) {
+  if (!cancelled) {
+    setLoadFailed(true);
+    setError(
+      error instanceof Error
+        ? error.message
+        : "Nije moguće učitati usluge."
+    );
+  }
+} finally {
         if (!cancelled) {
           setLoading(false);
         }
@@ -153,9 +157,7 @@ export default function ServicesPage() {
           </Link>
         </div>
 
-        <p className="mb-6 rounded-lg border border-gray-200 bg-white p-3 text-sm text-gray-600">
-          Demo režim — podaci se čuvaju lokalno u browseru.
-        </p>
+        
 
         {message && (
           <div

@@ -35,9 +35,7 @@ export default function NewServicePage() {
           Unesite podatke o usluzi koju želite da ponudite.
         </p>
 
-        <p className="mb-6 rounded-lg border border-gray-200 bg-white p-3 text-sm text-gray-600">
-          Demo režim — podaci se čuvaju lokalno u browseru.
-        </p>
+        
 
         <ServiceForm
           onSubmit={handleSubmit}

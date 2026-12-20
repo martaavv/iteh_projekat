@@ -1,34 +1,34 @@
 import type { ServiceData } from "@/lib/validations/service";
 
 import {
-  loadServices,
-  addService,
-  editService,
-  removeService,
+  getMyServices,
+  createService as apiCreateService,
+  updateService as apiUpdateService,
+  deleteService as apiDeleteService,
   type Service,
-} from "./service-storage";
+} from "@/lib/api/services-client";
 
 export type { Service };
 
 export async function getServices(): Promise<Service[]> {
-  return loadServices();
+  return getMyServices();
 }
 
 export async function createService(
   data: ServiceData
 ): Promise<void> {
-  addService(data);
+  await apiCreateService(data);
 }
 
 export async function updateService(
   id: number,
   data: ServiceData
 ): Promise<void> {
-  editService(id, data);
+  await apiUpdateService(id, data);
 }
 
 export async function deleteService(
   id: number
 ): Promise<void> {
-  removeService(id);
+  await apiDeleteService(id);
 }
