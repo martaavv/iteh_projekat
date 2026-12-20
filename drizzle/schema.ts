@@ -7,7 +7,6 @@ export const ulogaKorisnika = pgEnum("uloga_korisnika", ['KORISNIK', 'SAMOSTALAC
 
 
 export const korisnici = pgTable("korisnici", {
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "korisnici_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
 	email: varchar({ length: 150 }).notNull(),
 	passwordHash: varchar("password_hash", { length: 255 }).notNull(),
@@ -19,9 +18,7 @@ export const korisnici = pgTable("korisnici", {
 ]);
 
 export const profilProvajdera = pgTable("profil_provajdera", {
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "profil_provajdera_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	korisnikId: bigint("korisnik_id", { mode: "number" }).notNull(),
 	provajderTip: varchar("provajder_tip", { length: 20 }).notNull(),
 	name: varchar({ length: 150 }).notNull(),
@@ -40,9 +37,7 @@ export const profilProvajdera = pgTable("profil_provajdera", {
 ]);
 
 export const servisi = pgTable("servisi", {
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "servisi_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	providerProfileId: bigint("provider_profile_id", { mode: "number" }).notNull(),
 	name: varchar({ length: 150 }).notNull(),
 	opis: text(),
@@ -62,9 +57,7 @@ export const servisi = pgTable("servisi", {
 ]);
 
 export const zaposleni = pgTable("zaposleni", {
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "zaposleni_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	providerProfileId: bigint("provider_profile_id", { mode: "number" }).notNull(),
 	ime: varchar({ length: 100 }).notNull(),
 	prezime: varchar({ length: 100 }).notNull(),
@@ -80,11 +73,8 @@ export const zaposleni = pgTable("zaposleni", {
 ]);
 
 export const dostupnost = pgTable("dostupnost", {
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "dostupnost_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	providerProfileId: bigint("provider_profile_id", { mode: "number" }).notNull(),
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	zaposleniId: bigint("zaposleni_id", { mode: "number" }),
 	pocetak: timestamp({ mode: 'string' }).notNull(),
 	kraj: timestamp({ mode: 'string' }).notNull(),
@@ -105,15 +95,10 @@ export const dostupnost = pgTable("dostupnost", {
 ]);
 
 export const bookings = pgTable("bookings", {
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "bookings_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	korisnikId: bigint("korisnik_id", { mode: "number" }).notNull(),
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	servisId: bigint("servis_id", { mode: "number" }).notNull(),
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	providerProfileId: bigint("provider_profile_id", { mode: "number" }).notNull(),
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	dostupnostId: bigint("dostupnost_id", { mode: "number" }).notNull(),
 	status: varchar({ length: 20 }).default('NA CEKANJU').notNull(),
 	totalPrice: numeric("total_price", { precision: 10, scale:  2 }).notNull(),
@@ -141,11 +126,8 @@ export const bookings = pgTable("bookings", {
 ]);
 
 export const ocene = pgTable("ocene", {
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "ocene_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	bookingId: bigint("booking_id", { mode: "number" }).notNull(),
-	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
 	korisnikId: bigint("korisnik_id", { mode: "number" }).notNull(),
 	rating: integer().notNull(),
 	comment: text(),

@@ -26,7 +26,7 @@ export async function GET(
             );
         }
 
-        // Pronalazimo profil pružaoca
+        
         const [profile] = await db
             .select({
                 id: providerProfiles.id,
@@ -46,7 +46,7 @@ export async function GET(
             );
         }
 
-        // Sve aktivne usluge pružaoca
+        
         const services = await db
             .select()
             .from(servisi)
@@ -57,7 +57,7 @@ export async function GET(
                 )
             );
 
-        // Završene rezervacije i njihove ocene/komentari
+        
         const completedServices = await db
             .select({
                 bookingId: bookings.id,
@@ -82,7 +82,7 @@ export async function GET(
                 )
             );
 
-        // Računamo prosečnu ocenu
+        
         const ratings = completedServices
             .filter(item => item.rating !== null)
             .map(item => Number(item.rating));
@@ -93,7 +93,7 @@ export async function GET(
 
         const completedCount = completedServices.length;
 
-        // Automatska verifikacija samo za uslužna preduzeća
+        
         const verified =
             profile.providerType === "USLUZNO PREDUZECE" &&
             completedCount >= MIN_COMPLETED_SERVICES &&

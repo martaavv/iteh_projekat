@@ -28,7 +28,6 @@ export async function POST(request: Request) {
 
         const { email, password } = validation.data;
 
-        // Pronalazimo korisnika po email adresi
         const [user] = await db
             .select()
             .from(users)
@@ -42,7 +41,6 @@ export async function POST(request: Request) {
             );
         }
 
-        // Proveravamo unetu lozinku sa hash-om iz baze
         const passwordIsValid = await compare(
             password,
             user.passwordHash
@@ -61,7 +59,6 @@ export async function POST(request: Request) {
             throw new Error("JWT_SECRET nije podešen.");
         }
 
-        // Kreiramo JWT token
         const token = jwt.sign(
             {
                 id: user.id,
@@ -81,7 +78,6 @@ export async function POST(request: Request) {
             },
         });
 
-        // Čuvamo JWT u sigurnom cookie-ju
         response.cookies.set("auth_token", token, {
             httpOnly: true,
             secure: process.env.NODE_ENV === "production",

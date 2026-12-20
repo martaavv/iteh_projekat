@@ -11,7 +11,6 @@ export type UserRole =
     | "SAMOSTALAC"
     | "USLUZNO PREDUZECE";
 
-// Vraća trenutno prijavljenog korisnika ili null
 export async function getCurrentUser(request: NextRequest) {
     try {
         const token = request.cookies.get("auth_token")?.value;
@@ -49,7 +48,6 @@ export async function getCurrentUser(request: NextRequest) {
     }
 }
 
-// Proverava da li korisnik ima neku od dozvoljenih uloga
 export function hasRole(
     user: { role: string } | null,
     allowedRoles: UserRole[]

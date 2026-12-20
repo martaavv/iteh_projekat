@@ -52,6 +52,10 @@ export default function DashboardPage() {
             description: "Ulogovani ste kao KORISNIK - Ovde možete pronaći usluge i pratiti svoje rezervacije.",
             cards: [
                 {
+                    title: "Moj profil",
+                    description: "Pregledajte i izmenite podatke svog naloga.",
+                },
+                {
                     title: "Pregled usluga",
                     description: "Pronađite pružaoce usluga koji odgovaraju vašim potrebama.",
                 },
@@ -59,10 +63,7 @@ export default function DashboardPage() {
                     title: "Moje rezervacije",
                     description: "Pregledajte svoje rezervacije i njihov status.",
                 },
-                {
-                    title: "Moj profil",
-                    description: "Pregledajte i izmenite podatke svog naloga.",
-                },
+                
             ],
         },
         SAMOSTALAC: {
