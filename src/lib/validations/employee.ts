@@ -13,6 +13,9 @@ export const employeeSchema = z.object({
 }).strict();
 
 export const updateEmployeeSchema = employeeSchema
+  .extend({
+    active: z.boolean(),
+  })
   .partial()
   .refine(
     (data) => Object.keys(data).length > 0,

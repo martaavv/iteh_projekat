@@ -38,7 +38,11 @@ function availabilityError(status: string) {
         "Zaposleni nije pronađen.",
         404
       );
-
+case "employee_inactive":
+  return apiError(
+    "Neaktivnom zaposlenom nije moguće dodeliti termin.",
+    409
+  );
     case "employee_not_allowed":
       return apiError(
         "Samostalac ne može da dodeljuje zaposlene terminima.",

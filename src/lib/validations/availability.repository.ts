@@ -66,9 +66,15 @@ async function validateEmployee(
       )
     );
 
-  return employee
-    ? "valid" as const
-    : "employee_not_found" as const;
+  if (!employee) {
+  return "employee_not_found" as const;
+}
+
+if (!employee.active) {
+  return "employee_inactive" as const;
+}
+
+return "valid" as const;
 }
 
 // Provera preklapanja termina

@@ -88,7 +88,7 @@ export async function handleGetMyEmployees(
   }
 }
 
-// Izmena podataka zaposlenog
+
 export async function handleUpdateEmployee(
   request: Request,
   rawId: string,
@@ -129,26 +129,33 @@ export async function handleUpdateEmployee(
       );
     }
 
-    const employee = await updateEmployee(
-      id,
-      providerProfileId,
-      result.data
-    );
+    const updated = await updateEmployee(
+  id,
+  providerProfileId,
+  result.data
+);
 
-    if (!employee) {
-      return apiError(
-        "Zaposleni nije pronađen.",
-        404
-      );
-    }
+if (updated.status === "not_found") {
+  return apiError(
+    "Zaposleni nije pronađen.",
+    404
+  );
+}
 
-    return apiSuccess(employee);
+if (updated.status === "has_active_bookings") {
+  return apiError(
+    "Zaposleni ima aktivne rezervacije i ne može se deaktivirati.",
+    409
+  );
+}
+
+return apiSuccess(updated.employee);
   } catch (error) {
     return handleApiError(error);
   }
 }
 
-// Brisanje zaposlenog
+
 export async function handleDeleteEmployee(
   rawId: string,
   providerProfileId: number,

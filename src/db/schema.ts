@@ -70,6 +70,7 @@ export const zaposleni = pgTable("zaposleni", {
 	prezime: varchar({ length: 100 }).notNull(),
 	email: varchar({ length: 150 }),
 	telefon: varchar({ length: 30 }),
+	active: boolean("active").default(true).notNull(),
 }, (table) => [
 	foreignKey({
 			columns: [table.providerProfileId],
