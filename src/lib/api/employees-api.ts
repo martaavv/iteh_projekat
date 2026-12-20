@@ -18,12 +18,12 @@ import {
   deleteEmployee,
 } from "@/lib/validations/employee.repository";
 
-// Provera uloge korisnika
+
 function isCompany(role: string) {
   return role === "USLUZNO PREDUZECE";
 }
 
-// Dodavanje novog zaposlenog
+
 export async function handleCreateEmployee(
   request: Request,
   providerProfileId: number,
@@ -65,7 +65,7 @@ export async function handleCreateEmployee(
   }
 }
 
-// Pregled zaposlenih u sopstvenom preduzeću
+
 export async function handleGetMyEmployees(
   providerProfileId: number,
   role: string

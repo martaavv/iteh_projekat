@@ -35,7 +35,7 @@ async function testServices() {
   let serviceId: number | undefined;
 
   try {
-    // 1. Dodavanje usluge
+
     const created = await createService(providerId, {
       name: "Test usluga",
       opis: "Opis testne usluge",
@@ -49,13 +49,13 @@ async function testServices() {
     assert.equal(created.providerProfileId, providerId);
     console.log("1. Dodavanje usluge: USPESNO");
 
-    // 2. Pregled sopstvenih usluga
+
     const services = await getMyServices(providerId);
 
     assert.ok(services.some((s) => s.id === serviceId));
     console.log("2. Pregled usluga: USPESNO");
 
-    // 3. Pronalaženje pojedinačne usluge
+
     const found = await getServiceById(
       serviceId,
       providerId
@@ -64,7 +64,7 @@ async function testServices() {
     assert.equal(found?.id, serviceId);
     console.log("3. Pronalaženje usluge: USPESNO");
 
-    // 4. Izmena usluge
+
     const updated = await updateService(
       serviceId,
       providerId,
@@ -78,7 +78,7 @@ async function testServices() {
     assert.equal(updated?.name, "Izmenjena test usluga");
     console.log("4. Izmena usluge: USPESNO");
 
-    // 5. Brisanje usluge
+
     const deleted = await deleteService(
       serviceId,
       providerId

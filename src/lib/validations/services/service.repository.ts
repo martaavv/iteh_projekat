@@ -6,7 +6,7 @@ import type {
   UpdateServiceData,
 } from "@/lib/validations/service";
 
-// Dodavanje usluge
+
 export async function createService(
   providerProfileId: number,
   data: ServiceData
@@ -27,7 +27,7 @@ export async function createService(
   return service;
 }
 
-// Pregled sopstvenih usluga
+
 export async function getMyServices(
   providerProfileId: number
 ) {
@@ -37,7 +37,7 @@ export async function getMyServices(
     .where(eq(servisi.providerProfileId, providerProfileId));
 }
 
-// Pronalaženje pojedinačne usluge
+
 export async function getServiceById(
   id: number,
   providerProfileId: number
@@ -55,7 +55,7 @@ export async function getServiceById(
   return service ?? null;
 }
 
-// Izmena usluge
+
 export async function updateService(
   id: number,
   providerProfileId: number,
@@ -80,7 +80,7 @@ export async function updateService(
   return service ?? null;
 }
 
-// Brisanje usluge
+
 export async function deleteService(
   id: number,
   providerProfileId: number

@@ -25,7 +25,7 @@ type Transaction = Parameters<
   Parameters<typeof db.transaction>[0]
 >[0];
 
-// Provera provajdera i zaposlenog
+
 async function validateEmployee(
   tx: Transaction,
   providerProfileId: number,
@@ -77,7 +77,7 @@ if (!employee.active) {
 return "valid" as const;
 }
 
-// Provera preklapanja termina
+
 async function hasOverlap(
   tx: Transaction,
   providerProfileId: number,
@@ -114,7 +114,7 @@ async function hasOverlap(
   return existing !== undefined;
 }
 
-// 1. Kreiranje termina
+
 export async function createAvailability(
   providerProfileId: number,
   data: AvailabilityData
@@ -169,7 +169,7 @@ export async function createAvailability(
   });
 }
 
-// 2. Pregled sopstvenih termina
+
 export async function getMyAvailability(
   providerProfileId: number
 ) {
@@ -185,7 +185,7 @@ export async function getMyAvailability(
     .orderBy(dostupnost.pocetak);
 }
 
-// 3. Pronalaženje pojedinačnog termina
+
 export async function getAvailabilityById(
   id: number,
   providerProfileId: number
@@ -206,7 +206,7 @@ export async function getAvailabilityById(
   return availability ?? null;
 }
 
-// 4. Izmena termina
+
 export async function updateAvailability(
   id: number,
   providerProfileId: number,
@@ -317,7 +317,7 @@ export async function updateAvailability(
   });
 }
 
-// 5. Brisanje termina
+
 export async function deleteAvailability(
   id: number,
   providerProfileId: number

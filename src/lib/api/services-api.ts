@@ -19,7 +19,7 @@ import {
   deleteService,
 } from "@/lib/validations/services/service.repository";
 
-// Dodavanje nove usluge
+
 export async function handleCreateService(
   request: Request,
   providerProfileId: number
@@ -53,7 +53,7 @@ export async function handleCreateService(
   }
 }
 
-// Pregled sopstvenih usluga
+
 export async function handleGetMyServices(
   providerProfileId: number
 ) {
@@ -68,7 +68,7 @@ export async function handleGetMyServices(
   }
 }
 
-// Pregled jedne sopstvene usluge
+
 export async function handleGetService(
   rawId: string,
   providerProfileId: number
@@ -101,7 +101,7 @@ export async function handleGetService(
   }
 }
 
-// Izmena postojeće usluge
+
 export async function handleUpdateService(
   request: Request,
   rawId: string,
@@ -153,7 +153,7 @@ export async function handleUpdateService(
   }
 }
 
-// Brisanje usluge
+
 export async function handleDeleteService(
   rawId: string,
   providerProfileId: number

@@ -47,7 +47,7 @@ async function main() {
   const serviceIds: number[] = [];
   const bookingIds: number[] = [];
 
-  // Kreiranje privremenog testnog preduzeća
+
   async function createCompany(name: string) {
     const [user] = await db
       .insert(korisnici)
@@ -83,7 +83,7 @@ async function main() {
       "Test preduzeće B"
     );
 
-    // Kreiranje testnog zaposlenog
+
     const [employee] = await db
       .insert(zaposleni)
       .values({
@@ -95,7 +95,7 @@ async function main() {
 
     employeeIds.push(employee.id);
 
-    // Kreiranje testne usluge
+
     const [service] = await db
       .insert(servisi)
       .values({
@@ -111,7 +111,7 @@ async function main() {
 
     serviceIds.push(service.id);
 
-    // Kreiranje testnog termina
+
     const [slot] = await db
       .insert(dostupnost)
       .values({
@@ -125,7 +125,7 @@ async function main() {
 
     availabilityIds.push(slot.id);
 
-    // Kreiranje testnog korisnika
+
     const [customer] = await db
       .insert(korisnici)
       .values({
@@ -137,7 +137,7 @@ async function main() {
 
     userIds.push(customer.id);
 
-    // Kreiranje testne rezervacije
+
     const [booking] = await db
       .insert(bookings)
       .values({
@@ -152,7 +152,7 @@ async function main() {
 
     bookingIds.push(booking.id);
 
-    // TEST 1: Brisanje usluge sa rezervacijom
+
     const protectedService =
       await handleDeleteService(
         String(service.id),
@@ -172,7 +172,7 @@ async function main() {
       "TEST 1: Zaštita usluge sa rezervacijom - USPEŠNO"
     );
 
-    // TEST 2: Pregled tuđih zaposlenih
+
     const listResponse =
       await handleGetMyEmployees(
         companyB,
@@ -197,7 +197,7 @@ async function main() {
       "TEST 2: Zaštita pregleda tuđih zaposlenih - USPEŠNO"
     );
 
-    // TEST 3: Izmena tuđeg zaposlenog
+
     const forbiddenUpdate =
       await handleUpdateEmployee(
         jsonRequest("PATCH", {
@@ -221,7 +221,7 @@ async function main() {
       "TEST 3: Zaštita izmene tuđeg zaposlenog - USPEŠNO"
     );
 
-    // TEST 4: Brisanje tuđeg zaposlenog
+
     const forbiddenDelete =
       await handleDeleteEmployee(
         String(employee.id),
@@ -242,7 +242,7 @@ async function main() {
       "TEST 4: Zaštita brisanja tuđeg zaposlenog - USPEŠNO"
     );
 
-    // TEST 5: Dodeljivanje tuđeg zaposlenog
+
     const forbiddenAssignment =
       await handleCreateAvailability(
         jsonRequest("POST", {
@@ -264,7 +264,7 @@ async function main() {
       "TEST 5: Zabrana dodele tuđeg zaposlenog - USPEŠNO"
     );
 
-    // TEST 6: Istovremeno kreiranje termina
+
     const responses = await Promise.all([
       handleCreateAvailability(
         jsonRequest("POST", {
@@ -306,7 +306,7 @@ async function main() {
       "\nSVI DODATNI TESTOVI ZAŠTITE SU USPEŠNI!"
     );
   } finally {
-    // Brisanje isključivo podataka kreiranih testom
+
 
     for (const id of bookingIds) {
       await db

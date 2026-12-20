@@ -75,7 +75,7 @@ async function main() {
   };
 
   try {
-    // TEST 1: Kreiranje termina
+
     const createResponse =
       await handleCreateAvailability(
         jsonRequest("POST", availabilityData),
@@ -96,7 +96,7 @@ async function main() {
       "TEST 1: Kreiranje termina - USPEŠNO"
     );
 
-    // TEST 2: Pregled sopstvenih termina
+
     const listResponse =
       await handleGetMyAvailability(freelancerId);
 
@@ -115,7 +115,7 @@ async function main() {
       "TEST 2: Pregled termina - USPEŠNO"
     );
 
-    // TEST 3: Neispravno vreme
+
     const invalidResponse =
       await handleCreateAvailability(
         jsonRequest("POST", {
@@ -131,7 +131,7 @@ async function main() {
       "TEST 3: Validacija vremena - USPEŠNO"
     );
 
-    // TEST 4: Preklapanje termina
+
     const overlapResponse =
       await handleCreateAvailability(
         jsonRequest("POST", {
@@ -148,7 +148,7 @@ async function main() {
       "TEST 4: Zabrana preklapanja - USPEŠNO"
     );
 
-    // TEST 5: Izmena termina
+
     const updateResponse =
       await handleUpdateAvailability(
         jsonRequest("PATCH", {
@@ -173,7 +173,7 @@ async function main() {
       "TEST 5: Izmena termina - USPEŠNO"
     );
 
-    // TEST 6: Neispravan ID
+
     const invalidIdResponse =
       await handleDeleteAvailability(
         "abc",
@@ -186,7 +186,7 @@ async function main() {
       "TEST 6: Validacija ID-ja - USPEŠNO"
     );
 
-    // TEST 7: Izmena tuđeg termina
+
     const forbiddenUpdate =
       await handleUpdateAvailability(
         jsonRequest("PATCH", {
@@ -202,7 +202,7 @@ async function main() {
       "TEST 7: Zaštita izmene tuđeg termina - USPEŠNO"
     );
 
-    // TEST 8: Brisanje tuđeg termina
+
     const forbiddenDelete =
       await handleDeleteAvailability(
         String(availabilityId),
@@ -215,7 +215,7 @@ async function main() {
       "TEST 8: Zaštita brisanja tuđeg termina - USPEŠNO"
     );
 
-    // TEST 9: Ručna promena statusa dostupnosti
+
     const manualStatusResponse =
       await handleUpdateAvailability(
         jsonRequest("PATCH", {
@@ -244,7 +244,7 @@ async function main() {
       "TEST 9: Zabrana ručne promene statusa - USPEŠNO"
     );
 
-    // Kreiranje testnog zaposlenog
+
     const [employee] = await db
       .insert(zaposleni)
       .values({
@@ -256,7 +256,7 @@ async function main() {
 
     employeeId = employee.id;
 
-    // TEST 10: Samostalac ne može da dodeli zaposlenog
+
     const forbiddenEmployee =
       await handleCreateAvailability(
         jsonRequest("POST", {
@@ -273,7 +273,7 @@ async function main() {
       "TEST 10: Zabrana dodele zaposlenog samostalcu - USPEŠNO"
     );
 
-    // TEST 11: Preduzeće dodeljuje svog zaposlenog
+
     const companyResponse =
       await handleCreateAvailability(
         jsonRequest("POST", {
@@ -297,7 +297,7 @@ async function main() {
       "TEST 11: Dodela zaposlenog terminu - USPEŠNO"
     );
 
-    // Kreiranje testnog korisnika
+
     const [customer] = await db
       .insert(korisnici)
       .values({
@@ -309,7 +309,7 @@ async function main() {
 
     customerId = customer.id;
 
-    // Kreiranje testne usluge
+
     const [service] = await db
       .insert(servisi)
       .values({
@@ -325,7 +325,7 @@ async function main() {
 
     serviceId = service.id;
 
-    // Kreiranje testne rezervacije
+
     const [booking] = await db
       .insert(bookings)
       .values({
@@ -340,7 +340,7 @@ async function main() {
 
     bookingId = booking.id;
 
-    // TEST 12: Izmena rezervisanog termina
+
     const bookedUpdate =
       await handleUpdateAvailability(
         jsonRequest("PATCH", {
@@ -356,7 +356,7 @@ async function main() {
       "TEST 12: Zaštita izmene rezervisanog termina - USPEŠNO"
     );
 
-    // TEST 13: Brisanje rezervisanog termina
+
     const bookedDelete =
       await handleDeleteAvailability(
         String(availabilityId),
@@ -369,14 +369,14 @@ async function main() {
       "TEST 13: Zaštita brisanja rezervisanog termina - USPEŠNO"
     );
 
-    // Uklanjanje testne rezervacije
+
     await db
       .delete(bookings)
       .where(eq(bookings.id, bookingId));
 
     bookingId = undefined;
 
-    // TEST 14: Brisanje slobodnog termina
+
     const deleteResponse =
       await handleDeleteAvailability(
         String(availabilityId),

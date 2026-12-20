@@ -5,7 +5,7 @@ import type {
   UpdateServiceData,
 } from "@/lib/validations/service";
 
-// Tip podataka koje vraća backend
+
 type ServiceResponse = {
   id: number;
   providerProfileId: number;
@@ -17,14 +17,14 @@ type ServiceResponse = {
   jeAktivan: boolean | null;
 };
 
-// Tip podataka koji koristi frontend
+
 export type Service = ServiceData & {
   id: number;
   providerProfileId: number;
   jeAktivan: boolean | null;
 };
 
-// Prilagođavanje podataka za frontend
+
 function normalizeService(
   service: ServiceResponse
 ): Service {
@@ -40,7 +40,7 @@ function normalizeService(
   };
 }
 
-// Pregled sopstvenih usluga
+
 export async function getMyServices(): Promise<Service[]> {
   const services = await apiRequest<ServiceResponse[]>(
     "/api/services/mine"
@@ -49,7 +49,7 @@ export async function getMyServices(): Promise<Service[]> {
   return services.map(normalizeService);
 }
 
-// Dodavanje nove usluge
+
 export async function createService(
   data: ServiceData
 ): Promise<Service> {
@@ -64,7 +64,7 @@ export async function createService(
   return normalizeService(service);
 }
 
-// Izmena postojeće usluge
+
 export async function updateService(
   id: number,
   data: UpdateServiceData
@@ -80,7 +80,7 @@ export async function updateService(
   return normalizeService(service);
 }
 
-// Brisanje usluge
+
 export async function deleteService(
   id: number
 ): Promise<{ message: string }> {

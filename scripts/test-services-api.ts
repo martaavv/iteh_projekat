@@ -75,7 +75,7 @@ async function main() {
   };
 
   try {
-    // TEST 1: Kreiranje usluge
+
     const createResponse = await handleCreateService(
       jsonRequest("POST", serviceData),
       providerId
@@ -91,7 +91,7 @@ async function main() {
 
     console.log("TEST 1: Kreiranje usluge - USPEŠNO");
 
-    // TEST 2: Pregled sopstvenih usluga
+
     const listResponse = await handleGetMyServices(
       providerId
     );
@@ -109,7 +109,7 @@ async function main() {
 
     console.log("TEST 2: Pregled usluga - USPEŠNO");
 
-    // TEST 3: Pregled pojedinačne usluge
+
     const getResponse = await handleGetService(
       String(serviceId),
       providerId
@@ -123,7 +123,7 @@ async function main() {
 
     console.log("TEST 3: Pregled jedne usluge - USPEŠNO");
 
-    // TEST 4: Izmena usluge
+
     const updateResponse = await handleUpdateService(
       jsonRequest("PATCH", {
         name: "Izmenjena test usluga",
@@ -146,7 +146,7 @@ async function main() {
 
     console.log("TEST 4: Izmena usluge - USPEŠNO");
 
-    // TEST 5: Neispravni podaci
+
     const invalidResponse = await handleCreateService(
       jsonRequest("POST", {
         ...serviceData,
@@ -159,7 +159,7 @@ async function main() {
 
     console.log("TEST 5: Validacija podataka - USPEŠNO");
 
-    // TEST 6: Neispravan ID
+
     const invalidIdResponse = await handleGetService(
       "abc",
       providerId
@@ -169,7 +169,7 @@ async function main() {
 
     console.log("TEST 6: Validacija ID-ja - USPEŠNO");
 
-    // TEST 7: Pristup tuđoj usluzi
+
     const forbiddenGet = await handleGetService(
       String(serviceId),
       otherProviderId
@@ -179,7 +179,7 @@ async function main() {
 
     console.log("TEST 7: Zaštita pregleda - USPEŠNO");
 
-    // TEST 8: Izmena tuđe usluge
+
     const forbiddenUpdate = await handleUpdateService(
       jsonRequest("PATCH", {
         name: "Nedozvoljena izmena",
@@ -192,7 +192,7 @@ async function main() {
 
     console.log("TEST 8: Zaštita izmene - USPEŠNO");
 
-    // TEST 9: Brisanje tuđe usluge
+
     const forbiddenDelete = await handleDeleteService(
       String(serviceId),
       otherProviderId
@@ -202,7 +202,7 @@ async function main() {
 
     console.log("TEST 9: Zaštita brisanja - USPEŠNO");
 
-    // TEST 10: Neispravan JSON
+
     const invalidJsonRequest = new Request(
       "http://localhost/api/services",
       {
@@ -224,7 +224,7 @@ async function main() {
 
     console.log("TEST 10: Obrada JSON greške - USPEŠNO");
 
-    // TEST 11: Brisanje sopstvene usluge
+
     const deleteResponse = await handleDeleteService(
       String(serviceId),
       providerId

@@ -79,7 +79,7 @@ async function main() {
   };
 
   try {
-    // TEST 1: Dodavanje zaposlenog
+
     const createResponse = await handleCreateEmployee(
       jsonRequest("POST", employeeData),
       company.id,
@@ -99,7 +99,7 @@ async function main() {
       "TEST 1: Dodavanje zaposlenog - USPEŠNO"
     );
 
-    // TEST 2: Pregled zaposlenih
+
     const listResponse = await handleGetMyEmployees(
       company.id,
       company.role
@@ -120,7 +120,7 @@ async function main() {
       "TEST 2: Pregled zaposlenih - USPEŠNO"
     );
 
-    // TEST 3: Izmena zaposlenog
+
     const updateResponse = await handleUpdateEmployee(
       jsonRequest("PATCH", {
         ime: "Petar",
@@ -140,7 +140,7 @@ async function main() {
       "TEST 3: Izmena zaposlenog - USPEŠNO"
     );
 
-    // TEST 4: Neispravni podaci
+
     const invalidResponse = await handleCreateEmployee(
       jsonRequest("POST", {
         ...employeeData,
@@ -157,7 +157,7 @@ async function main() {
       "TEST 4: Validacija podataka - USPEŠNO"
     );
 
-    // TEST 5: Neispravan ID
+
     const invalidIdResponse =
       await handleUpdateEmployee(
         jsonRequest("PATCH", {
@@ -174,7 +174,7 @@ async function main() {
       "TEST 5: Validacija ID-ja - USPEŠNO"
     );
 
-    // TEST 6: Samostalac ne može da dodaje zaposlene
+
     const forbiddenCreate =
       await handleCreateEmployee(
         jsonRequest("POST", employeeData),
@@ -188,7 +188,7 @@ async function main() {
       "TEST 6: Zabrana dodavanja za samostalca - USPEŠNO"
     );
 
-    // TEST 7: Samostalac ne može da pregleda zaposlene
+
     const forbiddenList =
       await handleGetMyEmployees(
         freelancer.id,
@@ -201,7 +201,7 @@ async function main() {
       "TEST 7: Zabrana pregleda za samostalca - USPEŠNO"
     );
 
-    // TEST 8: Samostalac ne može da menja zaposlene
+
     const forbiddenUpdate =
       await handleUpdateEmployee(
         jsonRequest("PATCH", {
@@ -218,7 +218,7 @@ async function main() {
       "TEST 8: Zabrana izmene za samostalca - USPEŠNO"
     );
 
-    // TEST 9: Samostalac ne može da briše zaposlene
+
     const forbiddenDelete =
       await handleDeleteEmployee(
         String(employeeId),
@@ -232,7 +232,7 @@ async function main() {
       "TEST 9: Zabrana brisanja za samostalca - USPEŠNO"
     );
 
-    // TEST 10: Zaštita zaposlenog sa povezanim terminom
+
     const [slot] = await db
       .insert(dostupnost)
       .values({
@@ -259,14 +259,14 @@ async function main() {
       "TEST 10: Zaštita zaposlenog sa terminom - USPEŠNO"
     );
 
-    // Uklanjanje testnog termina
+
     await db
       .delete(dostupnost)
       .where(eq(dostupnost.id, availabilityId));
 
     availabilityId = undefined;
 
-    // TEST 11: Brisanje zaposlenog
+
     const deleteResponse =
       await handleDeleteEmployee(
         String(employeeId),

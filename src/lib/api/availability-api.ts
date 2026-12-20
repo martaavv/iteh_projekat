@@ -18,7 +18,7 @@ import {
   deleteAvailability,
 } from "@/lib/validations/availability.repository";
 
-// Obrada grešaka pri upravljanju terminima
+
 function availabilityError(status: string) {
   switch (status) {
     case "not_found":
@@ -75,7 +75,7 @@ case "employee_inactive":
   }
 }
 
-// Status dostupnosti ne menja se ručno
+
 function containsAvailabilityStatus(data: unknown) {
   return (
     typeof data === "object" &&
@@ -87,7 +87,7 @@ function containsAvailabilityStatus(data: unknown) {
   );
 }
 
-// Kreiranje novog termina
+
 export async function handleCreateAvailability(
   request: Request,
   providerProfileId: number
@@ -135,7 +135,7 @@ export async function handleCreateAvailability(
   }
 }
 
-// Pregled sopstvenih termina
+
 export async function handleGetMyAvailability(
   providerProfileId: number
 ) {
@@ -150,7 +150,7 @@ export async function handleGetMyAvailability(
   }
 }
 
-// Izmena postojećeg termina
+
 export async function handleUpdateAvailability(
   request: Request,
   rawId: string,
@@ -206,7 +206,7 @@ export async function handleUpdateAvailability(
   }
 }
 
-// Brisanje termina
+
 export async function handleDeleteAvailability(
   rawId: string,
   providerProfileId: number

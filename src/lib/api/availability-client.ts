@@ -5,7 +5,7 @@ import type {
   UpdateAvailabilityData,
 } from "@/lib/validations/availability";
 
-// Tip podataka koje vraća backend
+
 type AvailabilityResponse = {
   id: number;
   providerProfileId: number;
@@ -15,7 +15,7 @@ type AvailabilityResponse = {
   jeDostupno: boolean | null;
 };
 
-// Tip podataka koji koristi frontend
+
 export type Availability = {
   id: number;
   providerProfileId: number;
@@ -25,7 +25,7 @@ export type Availability = {
   jeDostupno: boolean;
 };
 
-// Podaci koje frontend sme da šalje
+
 export type CreateAvailabilityInput = Omit<
   AvailabilityData,
   "jeDostupno"
@@ -36,12 +36,12 @@ export type UpdateAvailabilityInput = Omit<
   "jeDostupno"
 >;
 
-// Prilagođavanje datuma za frontend
+
 function normalizeDateTime(value: string): string {
   return value.replace(" ", "T").slice(0, 16);
 }
 
-// Prilagođavanje podataka za frontend
+
 function normalizeAvailability(
   availability: AvailabilityResponse
 ): Availability {
@@ -55,7 +55,7 @@ function normalizeAvailability(
   };
 }
 
-// Pregled sopstvenih termina
+
 export async function getMyAvailability(): Promise<Availability[]> {
   const availability = await apiRequest<
     AvailabilityResponse[]
@@ -64,7 +64,7 @@ export async function getMyAvailability(): Promise<Availability[]> {
   return availability.map(normalizeAvailability);
 }
 
-// Dodavanje novog termina
+
 export async function createAvailability(
   data: CreateAvailabilityInput
 ): Promise<Availability> {
@@ -82,7 +82,7 @@ export async function createAvailability(
   return normalizeAvailability(availability);
 }
 
-// Izmena postojećeg termina
+
 export async function updateAvailability(
   id: number,
   data: UpdateAvailabilityInput
@@ -101,7 +101,7 @@ export async function updateAvailability(
   return normalizeAvailability(availability);
 }
 
-// Brisanje termina
+
 export async function deleteAvailability(
   id: number
 ): Promise<{ message: string }> {

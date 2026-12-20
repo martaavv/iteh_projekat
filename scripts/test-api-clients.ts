@@ -87,7 +87,7 @@ function mockFetch(
 
 async function main() {
   try {
-    // TEST 1: Pregled usluga i normalizacija
+
 
     const serviceResponse = {
       id: 1,
@@ -116,7 +116,7 @@ async function main() {
 
     console.log("TEST 1: Pregled usluga - USPEŠNO");
 
-    // TEST 2: Dodavanje usluge
+
 
     const serviceData = {
       name: "Test usluga",
@@ -141,7 +141,7 @@ async function main() {
 
     console.log("TEST 2: Dodavanje usluge - USPEŠNO");
 
-    // TEST 3: Izmena usluge
+
 
     verify = mockFetch(
       "/api/services/1",
@@ -164,7 +164,7 @@ async function main() {
 
     console.log("TEST 3: Izmena usluge - USPEŠNO");
 
-    // TEST 4: Brisanje usluge
+
 
     verify = mockFetch(
       "/api/services/1",
@@ -177,7 +177,7 @@ async function main() {
 
     console.log("TEST 4: Brisanje usluge - USPEŠNO");
 
-    // TEST 5: Pregled zaposlenih
+
 
     const employeeResponse = {
       id: 2,
@@ -204,7 +204,7 @@ async function main() {
 
     console.log("TEST 5: Pregled zaposlenih - USPEŠNO");
 
-    // TEST 6: Dodavanje zaposlenog
+
 
     const employeeData = {
       ime: "Marko",
@@ -228,7 +228,7 @@ async function main() {
 
     console.log("TEST 6: Dodavanje zaposlenog - USPEŠNO");
 
-    // TEST 7: Izmena zaposlenog
+
 
     verify = mockFetch(
       "/api/employees/2",
@@ -251,7 +251,7 @@ async function main() {
 
     console.log("TEST 7: Izmena zaposlenog - USPEŠNO");
 
-    // TEST 8: Brisanje zaposlenog
+
 
     verify = mockFetch(
       "/api/employees/2",
@@ -264,7 +264,7 @@ async function main() {
 
     console.log("TEST 8: Brisanje zaposlenog - USPEŠNO");
 
-    // TEST 9: Pregled termina i format datuma
+
 
     const availabilityResponse = {
       id: 3,
@@ -301,7 +301,7 @@ async function main() {
 
     console.log("TEST 9: Pregled termina - USPEŠNO");
 
-    // TEST 10: Dodavanje termina
+
 
     const availabilityData = {
       zaposleniId: null,
@@ -326,7 +326,7 @@ async function main() {
 
     console.log("TEST 10: Dodavanje termina - USPEŠNO");
 
-    // TEST 11: Izmena termina
+
 
     verify = mockFetch(
       "/api/availability/3",
@@ -353,7 +353,7 @@ async function main() {
 
     console.log("TEST 11: Izmena termina - USPEŠNO");
 
-    // TEST 12: Brisanje termina
+
 
     verify = mockFetch(
       "/api/availability/3",
@@ -366,7 +366,7 @@ async function main() {
 
     console.log("TEST 12: Brisanje termina - USPEŠNO");
 
-    // TEST 13: Obrada greške 401
+
 
     verify = mockFetch(
       "/api/services/mine",
@@ -387,7 +387,7 @@ async function main() {
 
     console.log("TEST 13: Obrada greške 401 - USPEŠNO");
 
-    // TEST 14: Obrada greške 403
+
 
     verify = mockFetch(
       "/api/employees",
@@ -407,7 +407,7 @@ async function main() {
 
     console.log("TEST 14: Obrada greške 403 - USPEŠNO");
 
-    // TEST 15: Obrada konflikta 409
+
 
     verify = mockFetch(
       "/api/availability",
@@ -429,7 +429,7 @@ async function main() {
 
     console.log("TEST 15: Obrada greške 409 - USPEŠNO");
 
-    // TEST 16: Server nije dostupan
+
 
     globalThis.fetch = async () => {
       throw new TypeError("Network error");
@@ -444,7 +444,7 @@ async function main() {
 
     console.log("TEST 16: Greška konekcije - USPEŠNO");
 
-    // TEST 17: Neispravan odgovor servera
+
 
     globalThis.fetch = async () =>
       new Response("Nije JSON", {

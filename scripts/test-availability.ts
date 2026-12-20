@@ -62,7 +62,7 @@ async function testAvailability() {
   let customerId: number | undefined;
 
   try {
-    // 1. Validacija vremena
+
 
     const invalid = availabilitySchema.safeParse({
       pocetak: "2099-01-15T11:00",
@@ -73,7 +73,7 @@ async function testAvailability() {
 
     console.log("1. Validacija vremena: USPESNO");
 
-    // 2. Kreiranje termina
+
 
     const created = await createAvailability(
       freelancer.id,
@@ -95,7 +95,7 @@ async function testAvailability() {
 
     console.log("2. Kreiranje termina: USPESNO");
 
-    // 3. Pregled sopstvenih termina
+
 
     const myAvailability = await getMyAvailability(
       freelancer.id
@@ -116,7 +116,7 @@ async function testAvailability() {
 
     console.log("3. Pregled termina: USPESNO");
 
-    // 4. Zabrana preklapanja termina
+
 
     const overlap = await createAvailability(
       freelancer.id,
@@ -137,7 +137,7 @@ async function testAvailability() {
 
     console.log("4. Zabrana preklapanja: USPESNO");
 
-    // 5. Izmena termina
+
 
     const updated = await updateAvailability(
       availabilityId,
@@ -151,7 +151,7 @@ async function testAvailability() {
 
     console.log("5. Izmena termina: USPESNO");
 
-    // 6. Zabrana pristupa tudjem terminu
+
 
     const foreign = await getAvailabilityById(
       availabilityId,
@@ -177,7 +177,7 @@ async function testAvailability() {
 
     console.log("6. Zabrana tudjeg pristupa: USPESNO");
 
-    // 7. Kreiranje testnog zaposlenog
+
 
     const [employee] = await db
       .insert(zaposleni)
@@ -190,7 +190,7 @@ async function testAvailability() {
 
     employeeId = employee.id;
 
-    // 8. Samostalac ne moze imati zaposlenog
+
 
     const invalidEmployee = await createAvailability(
       freelancer.id,
@@ -215,7 +215,7 @@ async function testAvailability() {
 
     console.log("7. Zabrana zaposlenog kod samostalca: USPESNO");
 
-    // 9. Termin zaposlenog u preduzecu
+
 
     const employeeAvailability =
       await createAvailability(company.id, {
@@ -243,7 +243,7 @@ async function testAvailability() {
 
     console.log("8. Termin zaposlenog: USPESNO");
 
-    // 10. Priprema testne rezervacije
+
 
     const [customer] = await db
       .insert(korisnici)
@@ -284,7 +284,7 @@ async function testAvailability() {
 
     bookingId = booking.id;
 
-    // 11. Zabrana izmene rezervisanog termina
+
 
     const reservedUpdate = await updateAvailability(
       availabilityId,
@@ -299,7 +299,7 @@ async function testAvailability() {
 
     console.log("9. Zabrana izmene rezervisanog termina: USPESNO");
 
-    // 12. Zabrana brisanja rezervisanog termina
+
 
     const reservedDelete = await deleteAvailability(
       availabilityId,
@@ -313,7 +313,7 @@ async function testAvailability() {
 
     console.log("10. Zabrana brisanja rezervisanog termina: USPESNO");
 
-    // 13. Uklanjanje testne rezervacije
+
 
     await db
       .delete(bookings)
@@ -321,7 +321,7 @@ async function testAvailability() {
 
     bookingId = undefined;
 
-    // 14. Brisanje slobodnog termina
+
 
     const deleted = await deleteAvailability(
       availabilityId,
@@ -344,7 +344,7 @@ async function testAvailability() {
     console.log("\nSVIH 11 GRUPA PROVERA JE PROSLO!");
 
   } finally {
-    // Ciscenje testnih podataka
+
 
     if (bookingId !== undefined) {
       await db

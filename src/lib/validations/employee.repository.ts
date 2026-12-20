@@ -61,8 +61,8 @@ export async function getEmployeeById(
   return employee ?? null;
 }
 
-// Izmena zaposlenog
-// Izmena zaposlenog i njegovog statusa
+
+
 export async function updateEmployee(
   id: number,
   providerProfileId: number,
