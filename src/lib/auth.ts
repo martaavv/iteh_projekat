@@ -12,11 +12,11 @@ export type UserRole =
     | "USLUZNO PREDUZECE";
 
 export async function getCurrentUser(request: NextRequest) {
+    const token = request.cookies.get("auth_token")?.value;
+
+    if (!token) return null;
+
     try {
-        const token = request.cookies.get("auth_token")?.value;
-
-        if (!token) return null;
-
         const secret = process.env.JWT_SECRET;
         if (!secret) throw new Error("JWT_SECRET nije podešen.");
 

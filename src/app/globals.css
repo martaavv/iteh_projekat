@@ -21,7 +21,7 @@
   --color-accent: var(--accent);
   --color-card: var(--card);
 
-  --font-sans: Arial, Helvetica, sans-serif;
+  --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 

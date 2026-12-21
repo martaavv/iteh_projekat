@@ -1,9 +1,255 @@
 {
-  "id": "00000000-0000-0000-0000-000000000000",
-  "prevId": "",
+  "id": "c3e63f2c-b87d-45bf-8db1-96a8448d847c",
+  "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
+    "public.bookings": {
+      "name": "bookings",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigint",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "bookings_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854776000",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "korisnik_id": {
+          "name": "korisnik_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "servis_id": {
+          "name": "servis_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "provider_profile_id": {
+          "name": "provider_profile_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dostupnost_id": {
+          "name": "dostupnost_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'NA CEKANJU'"
+        },
+        "total_price": {
+          "name": "total_price",
+          "type": "numeric(10, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "bookings_korisnik_id_fkey": {
+          "name": "bookings_korisnik_id_fkey",
+          "tableFrom": "bookings",
+          "tableTo": "korisnici",
+          "columnsFrom": [
+            "korisnik_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "bookings_servis_id_provider_profile_id_fkey": {
+          "name": "bookings_servis_id_provider_profile_id_fkey",
+          "tableFrom": "bookings",
+          "tableTo": "servisi",
+          "columnsFrom": [
+            "provider_profile_id",
+            "servis_id"
+          ],
+          "columnsTo": [
+            "provider_profile_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "bookings_dostupnost_id_provider_profile_id_fkey": {
+          "name": "bookings_dostupnost_id_provider_profile_id_fkey",
+          "tableFrom": "bookings",
+          "tableTo": "dostupnost",
+          "columnsFrom": [
+            "provider_profile_id",
+            "dostupnost_id"
+          ],
+          "columnsTo": [
+            "provider_profile_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "bookings_id_korisnik_id_key": {
+          "name": "bookings_id_korisnik_id_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "korisnik_id",
+            "id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "bookings_status_check": {
+          "name": "bookings_status_check",
+          "value": "(status)::text = ANY ((ARRAY['NA CEKANJU'::character varying, 'POTVRDJENO'::character varying, 'OTKAZANO'::character varying, 'ZAVRSENO'::character varying])::text[])"
+        },
+        "bookings_total_price_check": {
+          "name": "bookings_total_price_check",
+          "value": "total_price >= (0)::numeric"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.dostupnost": {
+      "name": "dostupnost",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigint",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "dostupnost_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854776000",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "provider_profile_id": {
+          "name": "provider_profile_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "zaposleni_id": {
+          "name": "zaposleni_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pocetak": {
+          "name": "pocetak",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kraj": {
+          "name": "kraj",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "je_dostupno": {
+          "name": "je_dostupno",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false,
+          "default": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "dostupnost_provider_profile_id_fkey": {
+          "name": "dostupnost_provider_profile_id_fkey",
+          "tableFrom": "dostupnost",
+          "tableTo": "profil_provajdera",
+          "columnsFrom": [
+            "provider_profile_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "dostupnost_zaposleni_id_provider_profile_id_fkey": {
+          "name": "dostupnost_zaposleni_id_provider_profile_id_fkey",
+          "tableFrom": "dostupnost",
+          "tableTo": "zaposleni",
+          "columnsFrom": [
+            "provider_profile_id",
+            "zaposleni_id"
+          ],
+          "columnsTo": [
+            "provider_profile_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "dostupnost_id_provider_profile_id_key": {
+          "name": "dostupnost_id_provider_profile_id_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "provider_profile_id",
+            "id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "dostupnost_check": {
+          "name": "dostupnost_check",
+          "value": "kraj > pocetak"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.korisnici": {
       "name": "korisnici",
       "schema": "",
@@ -16,13 +262,13 @@
           "identity": {
             "type": "always",
             "name": "korisnici_id_seq",
+            "schema": "public",
             "increment": "1",
-            "minValue": "1",
-            "maxValue": "9223372036854775807",
             "startWith": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854776000",
             "cache": "1",
-            "cycle": false,
-            "schema": "public"
+            "cycle": false
           }
         },
         "email": {
@@ -56,20 +302,110 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "korisnici_email_key": {
+          "name": "korisnici_email_key",
+          "nullsNotDistinct": false,
           "columns": [
             "email"
-          ],
-          "nullsNotDistinct": false,
-          "name": "korisnici_email_key"
+          ]
         }
       },
+      "policies": {},
       "checkConstraints": {
         "korisnici_role_check": {
           "name": "korisnici_role_check",
           "value": "(role)::text = ANY ((ARRAY['KORISNIK'::character varying, 'SAMOSTALAC'::character varying, 'USLUZNO PREDUZECE'::character varying])::text[])"
         }
       },
+      "isRLSEnabled": false
+    },
+    "public.ocene": {
+      "name": "ocene",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigint",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "ocene_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854776000",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "booking_id": {
+          "name": "booking_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "korisnik_id": {
+          "name": "korisnik_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rating": {
+          "name": "rating",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "comment": {
+          "name": "comment",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kreirano": {
+          "name": "kreirano",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "ocene_booking_id_korisnik_id_fkey": {
+          "name": "ocene_booking_id_korisnik_id_fkey",
+          "tableFrom": "ocene",
+          "tableTo": "bookings",
+          "columnsFrom": [
+            "korisnik_id",
+            "booking_id"
+          ],
+          "columnsTo": [
+            "korisnik_id",
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "ocene_booking_id_key": {
+          "name": "ocene_booking_id_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "booking_id"
+          ]
+        }
+      },
       "policies": {},
+      "checkConstraints": {
+        "ocene_rating_check": {
+          "name": "ocene_rating_check",
+          "value": "(rating >= 1) AND (rating <= 5)"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.profil_provajdera": {
@@ -84,13 +420,13 @@
           "identity": {
             "type": "always",
             "name": "profil_provajdera_id_seq",
+            "schema": "public",
             "increment": "1",
-            "minValue": "1",
-            "maxValue": "9223372036854775807",
             "startWith": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854776000",
             "cache": "1",
-            "cycle": false,
-            "schema": "public"
+            "cycle": false
           }
         },
         "korisnik_id": {
@@ -143,7 +479,6 @@
           "name": "profil_provajdera_korisnik_id_fkey",
           "tableFrom": "profil_provajdera",
           "tableTo": "korisnici",
-          "schemaTo": "public",
           "columnsFrom": [
             "korisnik_id"
           ],
@@ -157,20 +492,20 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "profil_provajdera_korisnik_id_key": {
+          "name": "profil_provajdera_korisnik_id_key",
+          "nullsNotDistinct": false,
           "columns": [
             "korisnik_id"
-          ],
-          "nullsNotDistinct": false,
-          "name": "profil_provajdera_korisnik_id_key"
+          ]
         }
       },
+      "policies": {},
       "checkConstraints": {
         "profil_provajdera_provajder_tip_check": {
           "name": "profil_provajdera_provajder_tip_check",
           "value": "(provajder_tip)::text = ANY ((ARRAY['SAMOSTALAC'::character varying, 'USLUZNO PREDUZECE'::character varying])::text[])"
         }
       },
-      "policies": {},
       "isRLSEnabled": false
     },
     "public.servisi": {
@@ -185,13 +520,13 @@
           "identity": {
             "type": "always",
             "name": "servisi_id_seq",
+            "schema": "public",
             "increment": "1",
-            "minValue": "1",
-            "maxValue": "9223372036854775807",
             "startWith": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854776000",
             "cache": "1",
-            "cycle": false,
-            "schema": "public"
+            "cycle": false
           }
         },
         "provider_profile_id": {
@@ -244,7 +579,6 @@
           "name": "servisi_provider_profile_id_fkey",
           "tableFrom": "servisi",
           "tableTo": "profil_provajdera",
-          "schemaTo": "public",
           "columnsFrom": [
             "provider_profile_id"
           ],
@@ -258,14 +592,15 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "servisi_id_provider_profile_id_key": {
+          "name": "servisi_id_provider_profile_id_key",
+          "nullsNotDistinct": false,
           "columns": [
             "provider_profile_id",
             "id"
-          ],
-          "nullsNotDistinct": false,
-          "name": "servisi_id_provider_profile_id_key"
+          ]
         }
       },
+      "policies": {},
       "checkConstraints": {
         "servisi_cena_check": {
           "name": "servisi_cena_check",
@@ -276,7 +611,6 @@
           "value": "duration_minutes > 0"
         }
       },
-      "policies": {},
       "isRLSEnabled": false
     },
     "public.zaposleni": {
@@ -291,13 +625,13 @@
           "identity": {
             "type": "always",
             "name": "zaposleni_id_seq",
+            "schema": "public",
             "increment": "1",
-            "minValue": "1",
-            "maxValue": "9223372036854775807",
             "startWith": "1",
+            "minValue": "1",
+            "maxValue": "9223372036854776000",
             "cache": "1",
-            "cycle": false,
-            "schema": "public"
+            "cycle": false
           }
         },
         "provider_profile_id": {
@@ -337,7 +671,6 @@
           "name": "zaposleni_provider_profile_id_fkey",
           "tableFrom": "zaposleni",
           "tableTo": "profil_provajdera",
-          "schemaTo": "public",
           "columnsFrom": [
             "provider_profile_id"
           ],
@@ -351,388 +684,46 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "zaposleni_id_provider_profile_id_key": {
+          "name": "zaposleni_id_provider_profile_id_key",
+          "nullsNotDistinct": false,
           "columns": [
             "provider_profile_id",
             "id"
-          ],
-          "nullsNotDistinct": false,
-          "name": "zaposleni_id_provider_profile_id_key"
+          ]
         }
       },
+      "policies": {},
       "checkConstraints": {},
-      "policies": {},
-      "isRLSEnabled": false
-    },
-    "public.dostupnost": {
-      "name": "dostupnost",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "bigint",
-          "primaryKey": true,
-          "notNull": true,
-          "identity": {
-            "type": "always",
-            "name": "dostupnost_id_seq",
-            "increment": "1",
-            "minValue": "1",
-            "maxValue": "9223372036854775807",
-            "startWith": "1",
-            "cache": "1",
-            "cycle": false,
-            "schema": "public"
-          }
-        },
-        "provider_profile_id": {
-          "name": "provider_profile_id",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "zaposleni_id": {
-          "name": "zaposleni_id",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "pocetak": {
-          "name": "pocetak",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kraj": {
-          "name": "kraj",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "je_dostupno": {
-          "name": "je_dostupno",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false,
-          "default": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "dostupnost_provider_profile_id_fkey": {
-          "name": "dostupnost_provider_profile_id_fkey",
-          "tableFrom": "dostupnost",
-          "tableTo": "profil_provajdera",
-          "schemaTo": "public",
-          "columnsFrom": [
-            "provider_profile_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "dostupnost_zaposleni_id_provider_profile_id_fkey": {
-          "name": "dostupnost_zaposleni_id_provider_profile_id_fkey",
-          "tableFrom": "dostupnost",
-          "tableTo": "zaposleni",
-          "schemaTo": "public",
-          "columnsFrom": [
-            "provider_profile_id",
-            "zaposleni_id"
-          ],
-          "columnsTo": [
-            "id",
-            "provider_profile_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "dostupnost_id_provider_profile_id_key": {
-          "columns": [
-            "provider_profile_id",
-            "id"
-          ],
-          "nullsNotDistinct": false,
-          "name": "dostupnost_id_provider_profile_id_key"
-        }
-      },
-      "checkConstraints": {
-        "dostupnost_check": {
-          "name": "dostupnost_check",
-          "value": "kraj > pocetak"
-        }
-      },
-      "policies": {},
-      "isRLSEnabled": false
-    },
-    "public.bookings": {
-      "name": "bookings",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "bigint",
-          "primaryKey": true,
-          "notNull": true,
-          "identity": {
-            "type": "always",
-            "name": "bookings_id_seq",
-            "increment": "1",
-            "minValue": "1",
-            "maxValue": "9223372036854775807",
-            "startWith": "1",
-            "cache": "1",
-            "cycle": false,
-            "schema": "public"
-          }
-        },
-        "korisnik_id": {
-          "name": "korisnik_id",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "servis_id": {
-          "name": "servis_id",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "provider_profile_id": {
-          "name": "provider_profile_id",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "dostupnost_id": {
-          "name": "dostupnost_id",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "status": {
-          "name": "status",
-          "type": "varchar(20)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'PENDING'"
-        },
-        "total_price": {
-          "name": "total_price",
-          "type": "numeric(10, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "note": {
-          "name": "note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "CURRENT_TIMESTAMP"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "bookings_korisnik_id_fkey": {
-          "name": "bookings_korisnik_id_fkey",
-          "tableFrom": "bookings",
-          "tableTo": "korisnici",
-          "schemaTo": "public",
-          "columnsFrom": [
-            "korisnik_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "bookings_servis_id_provider_profile_id_fkey": {
-          "name": "bookings_servis_id_provider_profile_id_fkey",
-          "tableFrom": "bookings",
-          "tableTo": "servisi",
-          "schemaTo": "public",
-          "columnsFrom": [
-            "servis_id",
-            "provider_profile_id"
-          ],
-          "columnsTo": [
-            "id",
-            "provider_profile_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "bookings_dostupnost_id_provider_profile_id_fkey": {
-          "name": "bookings_dostupnost_id_provider_profile_id_fkey",
-          "tableFrom": "bookings",
-          "tableTo": "dostupnost",
-          "schemaTo": "public",
-          "columnsFrom": [
-            "provider_profile_id",
-            "dostupnost_id"
-          ],
-          "columnsTo": [
-            "id",
-            "provider_profile_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "bookings_id_korisnik_id_key": {
-          "columns": [
-            "korisnik_id",
-            "id"
-          ],
-          "nullsNotDistinct": false,
-          "name": "bookings_id_korisnik_id_key"
-        }
-      },
-      "checkConstraints": {
-        "bookings_status_check": {
-          "name": "bookings_status_check",
-          "value": "(status)::text = ANY ((ARRAY['NA CEKANJU'::character varying, 'POTVRDJENO'::character varying, 'OTKAZANO'::character varying, 'ZAVRSENO'::character varying])::text[])"
-        },
-        "bookings_total_price_check": {
-          "name": "bookings_total_price_check",
-          "value": "total_price >= (0)::numeric"
-        }
-      },
-      "policies": {},
-      "isRLSEnabled": false
-    },
-    "public.ocene": {
-      "name": "ocene",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "bigint",
-          "primaryKey": true,
-          "notNull": true,
-          "identity": {
-            "type": "always",
-            "name": "ocene_id_seq",
-            "increment": "1",
-            "minValue": "1",
-            "maxValue": "9223372036854775807",
-            "startWith": "1",
-            "cache": "1",
-            "cycle": false,
-            "schema": "public"
-          }
-        },
-        "booking_id": {
-          "name": "booking_id",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "korisnik_id": {
-          "name": "korisnik_id",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "rating": {
-          "name": "rating",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "comment": {
-          "name": "comment",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "kreirano": {
-          "name": "kreirano",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "CURRENT_TIMESTAMP"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "ocene_booking_id_korisnik_id_fkey": {
-          "name": "ocene_booking_id_korisnik_id_fkey",
-          "tableFrom": "ocene",
-          "tableTo": "bookings",
-          "schemaTo": "public",
-          "columnsFrom": [
-            "booking_id",
-            "korisnik_id"
-          ],
-          "columnsTo": [
-            "id",
-            "korisnik_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "ocene_booking_id_key": {
-          "columns": [
-            "booking_id"
-          ],
-          "nullsNotDistinct": false,
-          "name": "ocene_booking_id_key"
-        }
-      },
-      "checkConstraints": {
-        "ocene_rating_check": {
-          "name": "ocene_rating_check",
-          "value": "(rating >= 1) AND (rating <= 5)"
-        }
-      },
-      "policies": {},
       "isRLSEnabled": false
     }
   },
   "enums": {
     "public.booking_status": {
       "name": "booking_status",
+      "schema": "public",
       "values": [
         "NA CEKANJU",
         "POTVRDJENO",
         "OTKAZANO",
         "ZAVRSENO"
-      ],
-      "schema": "public"
+      ]
     },
     "public.tip_provajdera": {
       "name": "tip_provajdera",
+      "schema": "public",
       "values": [
         "SAMOSTALAC",
         "USLUZNO PREDUZECE"
-      ],
-      "schema": "public"
+      ]
     },
     "public.uloga_korisnika": {
       "name": "uloga_korisnika",
+      "schema": "public",
       "values": [
         "KORISNIK",
         "SAMOSTALAC",
         "USLUZNO PREDUZECE"
-      ],
-      "schema": "public"
+      ]
     }
   },
   "schemas": {},
@@ -741,11 +732,8 @@
   "policies": {},
   "views": {},
   "_meta": {
+    "columns": {},
     "schemas": {},
-    "tables": {},
-    "columns": {}
-  },
-  "internal": {
     "tables": {}
   }
 }

@@ -18,10 +18,9 @@
         "name": "next"
       }
     ],
-   
-      "paths": {
-     "@/*": ["./src/*"],
-     "@/drizzle/*": ["./drizzle/*"]
+    "paths": {
+      "@/*": ["./src/*"],
+      "@/drizzle/*": ["./drizzle/*"]
     }
   },
   "include": [
