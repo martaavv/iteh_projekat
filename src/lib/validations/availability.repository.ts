@@ -16,9 +16,10 @@ import {
   isNull,
 } from "drizzle-orm";
 
-import type {
-  AvailabilityData,
-  UpdateAvailabilityData,
+import {
+  isFutureAvailabilityStart,
+  type AvailabilityData,
+  type UpdateAvailabilityData,
 } from "@/lib/validations/availability";
 
 type Transaction = Parameters<
@@ -132,6 +133,10 @@ export async function createAvailability(
       return { status: validation } as const;
     }
 
+    if (!isFutureAvailabilityStart(data.pocetak)) {
+      return { status: "past_time" } as const;
+    }
+
     if (
       new Date(data.kraj).getTime() <=
       new Date(data.pocetak).getTime()
@@ -149,6 +154,10 @@ export async function createAvailability(
 
     if (overlap) {
       return { status: "overlap" } as const;
+    }
+
+    if (!isFutureAvailabilityStart(data.pocetak)) {
+      return { status: "past_time" } as const;
     }
 
     const [created] = await tx
@@ -260,6 +269,13 @@ export async function updateAvailability(
     const kraj =
       data.kraj ?? existing.kraj;
 
+    if (
+      !isFutureAvailabilityStart(existing.pocetak) ||
+      !isFutureAvailabilityStart(pocetak)
+    ) {
+      return { status: "past_time" } as const;
+    }
+
     const validation = await validateEmployee(
       tx,
       providerProfileId,
@@ -288,6 +304,13 @@ export async function updateAvailability(
 
     if (overlap) {
       return { status: "overlap" } as const;
+    }
+
+    if (
+      !isFutureAvailabilityStart(existing.pocetak) ||
+      !isFutureAvailabilityStart(pocetak)
+    ) {
+      return { status: "past_time" } as const;
     }
 
     const [updated] = await tx

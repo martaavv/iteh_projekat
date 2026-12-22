@@ -1,4 +1,3 @@
-
 import { NextRequest, NextResponse } from 'next/server';
 import { and, eq } from 'drizzle-orm';
 
@@ -32,7 +31,7 @@ export async function PATCH(
 
     if (!hasRole(user, ['SAMOSTALAC', 'USLUZNO PREDUZECE'])) {
       return NextResponse.json(
-        { message: 'Nemate dozvolu za završavanje rezervacije.' },
+        { message: 'Nemate dozvolu za promenu statusa rezervacije.' },
         { status: 403 }
       );
     }
@@ -40,25 +39,61 @@ export async function PATCH(
     const { id } = await params;
     const bookingId = Number(id);
 
-    if (!Number.isInteger(bookingId) || bookingId <= 0) {
+    if (!Number.isSafeInteger(bookingId) || bookingId <= 0) {
       return NextResponse.json(
         { message: 'ID rezervacije nije ispravan.' },
         { status: 400 }
       );
     }
 
+    let body: unknown;
+
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json(
+        { message: 'Potrebno je poslati željeni status rezervacije.' },
+        { status: 400 }
+      );
+    }
+
+    const requestedStatus =
+      typeof body === 'object' && body !== null && 'status' in body
+        ? body.status
+        : undefined;
+
+    if (
+      requestedStatus !== 'POTVRDJENO' &&
+      requestedStatus !== 'ZAVRSENO'
+    ) {
+      return NextResponse.json(
+        { message: 'Dozvoljeni novi statusi su POTVRDJENO i ZAVRSENO.' },
+        { status: 400 }
+      );
+    }
+
+    const expectedStatus =
+      requestedStatus === 'POTVRDJENO'
+        ? 'NA CEKANJU'
+        : 'POTVRDJENO';
+
     const result = await db.transaction(async (tx) => {
       const [provider] = await tx
         .select()
         .from(profilProvajdera)
-        .where(eq(profilProvajdera.korisnikId, user.id))
-        .limit(1);
+        .where(
+          and(
+            eq(profilProvajdera.korisnikId, user.id),
+            eq(profilProvajdera.provajderTip, user.role)
+          )
+        )
+        .for('update');
 
       if (!provider) {
         return {
           error: 'Profil pružaoca usluge nije pronađen.',
           status: 404,
-        };
+        } as const;
       }
 
       const [booking] = await tx
@@ -76,30 +111,39 @@ export async function PATCH(
         return {
           error: 'Rezervacija nije pronađena.',
           status: 404,
-        };
+        } as const;
       }
 
-      if (booking.status === 'OTKAZANO') {
+      if (booking.status !== expectedStatus) {
         return {
-          error: 'Otkazana rezervacija ne može biti označena kao završena.',
-          status: 400,
-        };
-      }
-
-      if (booking.status === 'ZAVRSENO') {
-        return {
-          error: 'Rezervacija je već završena.',
-          status: 400,
-        };
+          error:
+            requestedStatus === 'POTVRDJENO'
+              ? 'Možete potvrditi samo rezervaciju koja je na čekanju.'
+              : 'Možete završiti samo prethodno potvrđenu rezervaciju.',
+          status: 409,
+        } as const;
       }
 
       const [updatedBooking] = await tx
         .update(bookings)
-        .set({ status: 'ZAVRSENO' })
-        .where(eq(bookings.id, bookingId))
+        .set({ status: requestedStatus })
+        .where(
+          and(
+            eq(bookings.id, bookingId),
+            eq(bookings.providerProfileId, provider.id),
+            eq(bookings.status, expectedStatus)
+          )
+        )
         .returning();
 
-      return { booking: updatedBooking };
+      if (!updatedBooking) {
+        return {
+          error: 'Status rezervacije je u međuvremenu promenjen.',
+          status: 409,
+        } as const;
+      }
+
+      return { booking: updatedBooking } as const;
     });
 
     if ('error' in result) {
@@ -111,17 +155,19 @@ export async function PATCH(
 
     return NextResponse.json(
       {
-        message: 'Rezervacija je uspešno označena kao završena.',
+        message:
+          requestedStatus === 'POTVRDJENO'
+            ? 'Rezervacija je uspešno potvrđena.'
+            : 'Rezervacija je uspešno označena kao završena.',
         booking: result.booking,
       },
       { status: 200 }
     );
-
   } catch (error) {
-    console.error('Greška prilikom završavanja rezervacije:', error);
+    console.error('Greška prilikom promene statusa rezervacije:', error);
 
     return NextResponse.json(
-      { message: 'Došlo je do greške prilikom završavanja rezervacije.' },
+      { message: 'Došlo je do greške prilikom promene statusa rezervacije.' },
       { status: 500 }
     );
   }

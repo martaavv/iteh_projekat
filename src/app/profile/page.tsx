@@ -1,7 +1,8 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import ReviewList, { type Review } from "@/components/reviews/ReviewList";
 
 interface User {
     id: number;
@@ -22,6 +23,61 @@ interface ProviderProfile {
     verified: boolean;
 }
 
+type ReviewsResponse = {
+    reviews: Review[];
+    averageRating: number;
+    reviewCount: number;
+};
+
+async function readApiJson<T>(
+    response: Response,
+    fallback: string
+): Promise<T> {
+    const text = await response.text();
+
+    if (!text.trim()) {
+        throw new Error(`${fallback} Server je vratio prazan odgovor (HTTP ${response.status}).`);
+    }
+
+    let data: unknown;
+
+    try {
+        data = JSON.parse(text);
+    } catch {
+        throw new Error(`${fallback} Server nije vratio ispravan JSON (HTTP ${response.status}).`);
+    }
+
+    if (!response.ok) {
+        const message =
+            typeof data === "object" &&
+            data !== null &&
+            "message" in data &&
+            typeof data.message === "string"
+                ? data.message
+                : fallback;
+
+        throw new Error(message);
+    }
+
+    if (typeof data !== "object" || data === null || Array.isArray(data)) {
+        throw new Error(fallback);
+    }
+
+    return data as T;
+}
+
+function DashboardBackLink() {
+    return (
+        <Link
+            href="/dashboard"
+            className="mb-6 inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-[#172B4D] transition hover:border-[#16A6A1] hover:bg-teal-50 hover:text-[#128580] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16A6A1]"
+        >
+            <span aria-hidden="true">←</span>
+            Nazad na dashboard
+        </Link>
+    );
+}
+
 export default function ProfilePage() {
     const [user, setUser] = useState<User | null>(null);
     const [profile, setProfile] = useState<ProviderProfile | null>(null);
@@ -30,6 +86,13 @@ export default function ProfilePage() {
     const [displayName, setDisplayName] = useState("");
     const [description, setDescription] = useState("");
     const [location, setLocation] = useState("");
+
+    const [reviews, setReviews] = useState<Review[]>([]);
+    const [averageRating, setAverageRating] = useState(0);
+    const [reviewCount, setReviewCount] = useState(0);
+    const [reviewsLoading, setReviewsLoading] = useState(false);
+    const [reviewsError, setReviewsError] = useState("");
+    const [reviewsRefresh, setReviewsRefresh] = useState(0);
 
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -44,22 +107,31 @@ export default function ProfilePage() {
         user?.role === "KORISNIK"
             ? "Korisnik"
             : user?.role === "SAMOSTALAC"
-              ? "Samostalni pružalac usluga"
-              : "Uslužno preduzeće";
+                ? "Samostalni pružalac usluga"
+                : "Uslužno preduzeće";
 
     const initials = `${user?.firstName?.charAt(0) || ""}${user?.lastName?.charAt(0) || ""}`.toUpperCase();
 
     useEffect(() => {
+        const controller = new AbortController();
+
         async function loadProfile() {
             try {
-                const userResponse = await fetch("/api/users/me");
-                const userData = await userResponse.json();
+                const userResponse = await fetch("/api/users/me", {
+                    cache: "no-store",
+                    signal: controller.signal,
+                });
 
-                if (!userResponse.ok) {
-                    throw new Error(
-                        userData.message || "Greška pri učitavanju korisnika."
-                    );
+                const userData = await readApiJson<{ user: User }>(
+                    userResponse,
+                    "Greška pri učitavanju korisnika."
+                );
+
+                if (!userData.user || !Number.isSafeInteger(userData.user.id)) {
+                    throw new Error("Server nije vratio podatke o korisniku.");
                 }
+
+                if (controller.signal.aborted) return;
 
                 const currentUser = userData.user;
                 setUser(currentUser);
@@ -69,36 +141,141 @@ export default function ProfilePage() {
                     currentUser.role === "SAMOSTALAC" ||
                     currentUser.role === "USLUZNO PREDUZECE"
                 ) {
-                    const profileResponse = await fetch("/api/providers/me");
-                    const profileData = await profileResponse.json();
+                    const profileResponse = await fetch("/api/providers/me", {
+                        cache: "no-store",
+                        signal: controller.signal,
+                    });
 
-                    if (!profileResponse.ok) {
-                        throw new Error(
-                            profileData.message ||
-                            "Greška pri učitavanju profila pružaoca."
-                        );
+                    const profileData = await readApiJson<{ profile: ProviderProfile }>(
+                        profileResponse,
+                        "Greška pri učitavanju profila pružaoca."
+                    );
+
+                    if (!profileData.profile || !Number.isSafeInteger(profileData.profile.id)) {
+                        throw new Error("Server nije vratio profil pružaoca.");
                     }
 
-                    setProfile(profileData.profile);
-                    setDisplayName(profileData.profile.displayName || "");
-                    setDescription(profileData.profile.description || "");
-                    setLocation(profileData.profile.location || "");
+                    if (controller.signal.aborted) return;
+
+                    const currentProfile = profileData.profile;
+
+                    setProfile(currentProfile);
+                    setDisplayName(currentProfile.displayName || "");
+                    setDescription(currentProfile.description || "");
+                    setLocation(currentProfile.location || "");
+                    setReviewsLoading(true);
                 }
             } catch (err) {
-                setError(
-                    err instanceof Error
-                        ? err.message
-                        : "Došlo je do greške."
-                );
+                if (!controller.signal.aborted) {
+                    setError(
+                        err instanceof Error
+                            ? err.message
+                            : "Došlo je do greške pri učitavanju profila."
+                    );
+                }
             } finally {
-                setLoading(false);
+                if (!controller.signal.aborted) {
+                    setLoading(false);
+                }
             }
         }
 
-        loadProfile();
+        void loadProfile();
+
+        return () => controller.abort();
     }, []);
 
+    const providerId = isProvider ? profile?.id : undefined;
+
+    useEffect(() => {
+        if (!providerId) return;
+
+        const controller = new AbortController();
+        let inProgress = false;
+
+        async function loadReviews(showLoading = false) {
+            if (inProgress || controller.signal.aborted) return;
+
+            inProgress = true;
+            if (showLoading) {
+                setReviewsLoading(true);
+                setReviewsError("");
+            }
+
+            try {
+                const response = await fetch(
+                    `/api/reviews`,
+                    {
+                        cache: "no-store",
+                        signal: controller.signal,
+                    }
+                );
+
+                const data = await readApiJson<ReviewsResponse>(
+                    response,
+                    "Greška pri učitavanju ocena."
+                );
+
+                if (
+                    !Array.isArray(data.reviews) ||
+                    !Number.isFinite(data.averageRating) ||
+                    data.averageRating < 0 ||
+                    data.averageRating > 5 ||
+                    !Number.isSafeInteger(data.reviewCount) ||
+                    data.reviewCount !== data.reviews.length
+                ) {
+                    throw new Error("Server je vratio neispravne podatke o ocenama.");
+                }
+
+                if (controller.signal.aborted) return;
+
+                setReviews(data.reviews);
+                setAverageRating(data.averageRating);
+                setReviewCount(data.reviewCount);
+                setReviewsError("");
+            } catch (err) {
+                if (!controller.signal.aborted) {
+                    setReviewsError(
+                        err instanceof Error
+                            ? err.message
+                            : "Došlo je do greške pri učitavanju ocena."
+                    );
+                }
+            } finally {
+                inProgress = false;
+                if (!controller.signal.aborted) {
+                    setReviewsLoading(false);
+                }
+            }
+        }
+
+        function refreshWhenVisible() {
+            if (document.visibilityState === "visible") {
+                void loadReviews();
+            }
+        }
+
+        void loadReviews(true);
+
+        window.addEventListener("focus", refreshWhenVisible);
+        document.addEventListener("visibilitychange", refreshWhenVisible);
+
+        const interval = window.setInterval(refreshWhenVisible, 30000);
+
+        return () => {
+            controller.abort();
+            window.removeEventListener("focus", refreshWhenVisible);
+            document.removeEventListener("visibilitychange", refreshWhenVisible);
+            window.clearInterval(interval);
+        };
+    }, [providerId, reviewsRefresh]);
+
     async function saveProfile() {
+        if (!user || (isProvider && !profile)) {
+            setError("Profil nije u potpunosti učitan. Osvežite stranicu.");
+            return;
+        }
+
         setMessage("");
         setError("");
         setSaving(true);
@@ -114,13 +291,17 @@ export default function ProfilePage() {
                 }),
             });
 
-            const userData = await userResponse.json();
+            const userData = await readApiJson<{ user: User }>(
+                userResponse,
+                "Izmena korisničkih podataka nije uspela."
+            );
 
-            if (!userResponse.ok) {
-                throw new Error(
-                    userData.message || "Izmena email adrese nije uspela."
-                );
+            if (!userData.user) {
+                throw new Error("Server nije vratio izmenjene podatke o korisniku.");
             }
+
+            setUser(userData.user);
+            setEmail(userData.user.email);
 
             if (isProvider) {
                 const profileResponse = await fetch("/api/providers/me", {
@@ -133,12 +314,13 @@ export default function ProfilePage() {
                     }),
                 });
 
-                const profileData = await profileResponse.json();
+                const profileData = await readApiJson<{ profile: ProviderProfile }>(
+                    profileResponse,
+                    "Izmena profila nije uspela."
+                );
 
-                if (!profileResponse.ok) {
-                    throw new Error(
-                        profileData.message || "Izmena profila nije uspela."
-                    );
+                if (!profileData.profile) {
+                    throw new Error("Server nije vratio izmenjeni profil.");
                 }
 
                 setProfile(profileData.profile);
@@ -147,7 +329,9 @@ export default function ProfilePage() {
             setMessage("Podaci su uspešno sačuvani!");
         } catch (err) {
             setError(
-                err instanceof Error ? err.message : "Došlo je do greške."
+                err instanceof Error
+                    ? err.message
+                    : "Došlo je do greške."
             );
         } finally {
             setSaving(false);
@@ -176,8 +360,9 @@ export default function ProfilePage() {
     if (!user) {
         return (
             <div className="mx-auto max-w-3xl p-8">
+                <DashboardBackLink />
                 <div className="rounded-2xl border border-red-100 bg-red-50 p-6 text-red-700">
-                    Podaci o korisniku nisu dostupni.
+                    {error || "Podaci o korisniku nisu dostupni."}
                 </div>
             </div>
         );
@@ -186,6 +371,8 @@ export default function ProfilePage() {
     return (
         <div className="min-h-screen bg-[#F5F7FA] px-4 py-8 sm:px-6 lg:px-8">
             <div className="mx-auto max-w-5xl">
+
+                <DashboardBackLink />
 
                 {/* Naslov stranice */}
                 <div className="mb-8">
@@ -320,7 +507,7 @@ export default function ProfilePage() {
                 </div>
 
                 {/* Podaci o pružaocu usluga */}
-                {isProvider && (
+                {isProvider && profile && (
                     <div className="mb-7 rounded-3xl border border-gray-100 bg-white p-6 shadow-[0_8px_30px_rgba(23,43,77,0.05)] sm:p-8">
 
                         <div className="mb-7 flex items-center gap-3 border-b border-gray-100 pb-5">
@@ -413,6 +600,90 @@ export default function ProfilePage() {
                     </div>
                 )}
 
+                {/* Ocene i recenzije pružaoca */}
+                {isProvider && profile && (
+                    <div className="mb-7 rounded-3xl border border-gray-100 bg-white p-6 shadow-[0_8px_30px_rgba(23,43,77,0.05)] sm:p-8">
+
+                        <div className="mb-6 flex flex-wrap items-center gap-3 border-b border-gray-100 pb-5">
+                            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#16A6A1]/10 text-xl text-[#16A6A1]">
+                                ★
+                            </div>
+
+                            <div>
+                                <h2 className="text-lg font-bold text-[#172B4D]">
+                                    Moje ocene i recenzije
+                                </h2>
+                                <p className="text-sm text-gray-500">
+                                    Utisci korisnika koji su koristili vaše usluge
+                                </p>
+                            </div>
+
+                            <button
+                                type="button"
+                                onClick={() => setReviewsRefresh((value) => value + 1)}
+                                disabled={reviewsLoading}
+                                className="ml-auto shrink-0 rounded-xl border border-gray-200 px-3 py-2 text-sm font-semibold text-[#138C88] hover:bg-teal-50 disabled:opacity-50"
+                            >
+                                Osveži ocene
+                            </button>
+                        </div>
+
+                        {reviewsLoading ? (
+                            <div className="py-8 text-center">
+                                <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-4 border-[#16A6A1]/20 border-t-[#16A6A1]" />
+                                <p className="text-sm text-gray-500">
+                                    Učitavanje ocena...
+                                </p>
+                            </div>
+                        ) : reviewsError ? (
+                            <div className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">
+                                {reviewsError}
+                            </div>
+                        ) : (
+                            <>
+                                <div className="mb-6 rounded-2xl bg-[#F5F7FA] p-5 sm:flex sm:items-center sm:justify-between">
+                                    <div>
+                                        <p className="text-sm font-medium text-gray-500">
+                                            Prosečna ocena
+                                        </p>
+
+                                        <div className="mt-1 flex items-center gap-3">
+                                            <span className="text-4xl font-bold text-[#172B4D]">
+                                                {averageRating.toFixed(2)}
+                                            </span>
+
+                                            <div>
+                                                <p className="text-xl tracking-wider text-amber-400">
+                                                    {"★".repeat(Math.round(averageRating))}
+                                                    {"☆".repeat(5 - Math.round(averageRating))}
+                                                </p>
+                                                <p className="text-xs text-gray-500">
+                                                    od 5 mogućih zvezdica
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="mt-4 sm:mt-0 sm:text-right">
+                                        <p className="text-3xl font-bold text-[#172B4D]">
+                                            {reviewCount}
+                                        </p>
+                                        <p className="text-sm text-gray-500">
+                                            Ukupno recenzija
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <h3 className="mb-4 text-base font-bold text-[#172B4D]">
+                                    Recenzije korisnika
+                                </h3>
+
+                                <ReviewList reviews={reviews} />
+                            </>
+                        )}
+                    </div>
+                )}
+
                 {/* Poruke */}
                 {error && (
                     <div className="mb-6 flex items-start gap-3 rounded-2xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">
@@ -437,7 +708,7 @@ export default function ProfilePage() {
 
                     <button
                         onClick={saveProfile}
-                        disabled={saving}
+                        disabled={saving || (isProvider && !profile)}
                         className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#16A6A1] px-7 py-3.5 text-sm font-bold text-white shadow-lg shadow-[#16A6A1]/20 transition hover:-translate-y-0.5 hover:bg-[#128580] hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
                     >
                         {saving ? (

@@ -30,15 +30,17 @@ export async function getCurrentUser(request: NextRequest) {
         }
 
         const [user] = await db
-            .select({
-                id: users.id,
-                email: users.email,
-                role: users.role,
-                createdAt: users.createdAt,
-            })
-            .from(users)
-            .where(eq(users.id, decoded.id))
-            .limit(1);
+    .select({
+        id: users.id,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        email: users.email,
+        role: users.role,
+        createdAt: users.createdAt,
+    })
+    .from(users)
+    .where(eq(users.id, decoded.id))
+    .limit(1);
 
         return user ?? null;
 

@@ -8,6 +8,7 @@ import type { Availability } from
 type AvailabilityCalendarProps = {
   availability: Availability[];
   selectedDate: string;
+  today: string;
   onSelectDate: (date: string) => void;
 };
 
@@ -50,6 +51,7 @@ function formatDate(
 export default function AvailabilityCalendar({
   availability,
   selectedDate,
+  today,
   onSelectDate,
 }: AvailabilityCalendarProps) {
   const [currentMonth, setCurrentMonth] = useState(
@@ -148,12 +150,14 @@ export default function AvailabilityCalendar({
           const isSelected =
             date === selectedDate;
 
-          const hasAvailable = daySlots.some(
+          const isPast = date < today;
+
+          const hasAvailable = !isPast && daySlots.some(
             (item) => item.jeDostupno
           );
 
           const hasUnavailable = daySlots.some(
-            (item) => !item.jeDostupno
+            (item) => isPast || !item.jeDostupno
           );
 
           return (
@@ -161,11 +165,16 @@ export default function AvailabilityCalendar({
               key={date}
               type="button"
               aria-pressed={isSelected}
+              title={isPast ? "Pregled prethodnog datuma" : undefined}
               onClick={() => onSelectDate(date)}
               className={`flex min-h-14 flex-col items-center justify-center rounded-lg p-2 transition md:min-h-20 ${
-                isSelected
-                  ? "bg-[#16A6A1] font-semibold text-white"
-                  : "bg-[#F5F7FA] hover:bg-teal-50"
+                isPast
+                  ? isSelected
+                    ? "bg-gray-300 font-semibold text-gray-700"
+                    : "bg-gray-100 text-gray-500 hover:bg-gray-200"
+                  : isSelected
+                    ? "bg-[#16A6A1] font-semibold text-white"
+                    : "bg-[#F5F7FA] hover:bg-teal-50"
               }`}
             >
               <span>{day}</span>
@@ -199,6 +208,11 @@ export default function AvailabilityCalendar({
         <div className="flex items-center gap-2">
           <span className="h-3 w-3 rounded-full bg-red-500" />
           Nedostupan termin
+        </div>
+
+        <div className="flex items-center gap-2">
+          <span className="h-3 w-3 rounded-sm bg-gray-300" />
+          Prethodni datum (samo pregled)
         </div>
       </div>
     </section>

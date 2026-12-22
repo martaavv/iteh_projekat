@@ -12,6 +12,10 @@ import AvailabilityCalendar from
 
 import {
   availabilitySchema,
+  getAvailabilityMinute,
+  toAvailabilityMinute,
+  isFutureAvailabilityStart,
+  addAvailabilityMinutes,
 } from "@/lib/validations/availability";
 
 import {
@@ -65,6 +69,8 @@ export default function AvailabilityPage() {
   const [selectedDate, setSelectedDate] =
     useState("");
 
+  const [currentMinute, setCurrentMinute] = useState("");
+
   const [loaded, setLoaded] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -87,7 +93,13 @@ export default function AvailabilityPage() {
   useEffect(() => {
     let cancelled = false;
 
-    setSelectedDate(localDate(new Date()));
+    const now = getAvailabilityMinute();
+    setSelectedDate(now.slice(0, 10));
+    setCurrentMinute(now);
+
+    const clock = window.setInterval(() => {
+      setCurrentMinute(getAvailabilityMinute());
+    }, 1000);
 
     async function load() {
       try {
@@ -134,13 +146,34 @@ export default function AvailabilityPage() {
 
     return () => {
       cancelled = true;
+      window.clearInterval(clock);
     };
   }, []);
 
   function openNewForm() {
+    const now = getAvailabilityMinute();
+    setCurrentMinute(now);
+
+    if (!selectedDate || selectedDate < now.slice(0, 10)) {
+      setError("Nije moguće dodati termin za datum u prošlosti.");
+      return;
+    }
+
+    const earliestStart = addAvailabilityMinutes(now, 1);
+    const preferredStart = `${selectedDate}T09:00`;
+    const suggestedStart = addAvailabilityMinutes(now, 15);
+    const earliestSuggestedStart =
+      suggestedStart.slice(0, 10) === selectedDate
+        ? suggestedStart
+        : earliestStart;
+    const start = preferredStart > earliestSuggestedStart
+      ? preferredStart
+      : earliestSuggestedStart;
+
     setEditingId(null);
-    setPocetak(`${selectedDate}T09:00`);
-    setKraj(`${selectedDate}T10:00`);
+    setSelectedDate(start.slice(0, 10));
+    setPocetak(start);
+    setKraj(addAvailabilityMinutes(start, 60));
     setZaposleniId("");
     setError("");
     setMessage("");
@@ -148,9 +181,15 @@ export default function AvailabilityPage() {
   }
 
   function openEditForm(item: Availability) {
+    if (!isFutureAvailabilityStart(item.pocetak)) {
+      setError("Nije moguće izmeniti termin koji je već počeo ili prošao.");
+      return;
+    }
+
+    setCurrentMinute(getAvailabilityMinute());
     setEditingId(item.id);
-    setPocetak(item.pocetak);
-    setKraj(item.kraj);
+    setPocetak(toAvailabilityMinute(item.pocetak));
+    setKraj(toAvailabilityMinute(item.kraj));
 
     setZaposleniId(
       item.zaposleniId === null
@@ -198,6 +237,12 @@ export default function AvailabilityPage() {
         "Kraj termina mora biti posle početka. Proverite unete podatke."
       );
 
+      return;
+    }
+
+    if (!isFutureAvailabilityStart(result.data.pocetak)) {
+      setCurrentMinute(getAvailabilityMinute());
+      setError("Početak termina mora biti u budućnosti.");
       return;
     }
 
@@ -311,7 +356,10 @@ export default function AvailabilityPage() {
   }
 
   function isAvailable(item: Availability) {
-    if (!item.jeDostupno) return false;
+    if (
+      !item.jeDostupno ||
+      (currentMinute !== "" && toAvailabilityMinute(item.pocetak) <= currentMinute)
+    ) return false;
 
     if (item.zaposleniId === null) return true;
 
@@ -321,6 +369,15 @@ export default function AvailabilityPage() {
         employee.active
     );
   }
+
+  const today = currentMinute.slice(0, 10);
+  const isPastDate = Boolean(today && selectedDate && selectedDate < today);
+  const minimumStart = currentMinute
+    ? addAvailabilityMinutes(currentMinute, 1)
+    : "";
+  const minimumEnd = pocetak && pocetak >= minimumStart
+    ? addAvailabilityMinutes(pocetak, 1)
+    : minimumStart;
 
   const activeEmployees = employees.filter(
     (employee) => employee.active
@@ -335,6 +392,8 @@ export default function AvailabilityPage() {
   const calendarAvailability = availability.map(
     (item) => ({
       ...item,
+      pocetak: toAvailabilityMinute(item.pocetak),
+      kraj: toAvailabilityMinute(item.kraj),
       jeDostupno: isAvailable(item),
     })
   );
@@ -352,11 +411,13 @@ export default function AvailabilityPage() {
   const selectedAvailability = availability
     .filter(
       (item) =>
-        item.pocetak < dayEnd &&
-        item.kraj > dayStart
+        toAvailabilityMinute(item.pocetak) < dayEnd &&
+        toAvailabilityMinute(item.kraj) > dayStart
     )
     .sort((a, b) =>
-      a.pocetak.localeCompare(b.pocetak)
+      toAvailabilityMinute(a.pocetak).localeCompare(
+        toAvailabilityMinute(b.pocetak)
+      )
     );
 
   const inputStyle =
@@ -382,6 +443,8 @@ export default function AvailabilityPage() {
             disabled={
               !loaded ||
               !selectedDate ||
+              !currentMinute ||
+              isPastDate ||
               loadFailed ||
               busy
             }
@@ -437,6 +500,7 @@ export default function AvailabilityPage() {
                     id="availability-start"
                     type="datetime-local"
                     step="60"
+                    min={minimumStart}
                     value={pocetak}
                     onChange={(e) =>
                       setPocetak(e.target.value)
@@ -458,6 +522,7 @@ export default function AvailabilityPage() {
                     id="availability-end"
                     type="datetime-local"
                     step="60"
+                    min={minimumEnd}
                     value={kraj}
                     onChange={(e) =>
                       setKraj(e.target.value)
@@ -565,6 +630,7 @@ export default function AvailabilityPage() {
               key={selectedDate.slice(0, 7)}
               availability={calendarAvailability}
               selectedDate={selectedDate}
+              today={today}
               onSelectDate={setSelectedDate}
             />
 
@@ -576,6 +642,12 @@ export default function AvailabilityPage() {
                 ).toLocaleDateString("sr-RS")}
               </h2>
 
+              {isPastDate && (
+                <p className="mb-4 rounded-lg bg-gray-100 p-3 text-sm text-gray-600">
+                  Prethodni datumi služe za pregled istorije. Nije moguće dodati termin u prošlosti.
+                </p>
+              )}
+
               {selectedAvailability.length === 0 ? (
                 <div className="rounded-xl bg-white p-8 text-center shadow-sm">
                   <h3 className="font-semibold">
@@ -584,7 +656,7 @@ export default function AvailabilityPage() {
 
                   <button
                     type="button"
-                    disabled={busy}
+                    disabled={busy || isPastDate}
                     onClick={openNewForm}
                     className="mt-4 rounded-lg bg-[#16A6A1] px-5 py-2 font-semibold text-white disabled:opacity-50"
                   >
@@ -595,6 +667,14 @@ export default function AvailabilityPage() {
                 <div className="space-y-4">
                   {selectedAvailability.map((item) => {
                     const available = isAvailable(item);
+                    const started = Boolean(
+                      currentMinute &&
+                      toAvailabilityMinute(item.pocetak) <= currentMinute
+                    );
+                    const ended = Boolean(
+                      currentMinute &&
+                      toAvailabilityMinute(item.kraj) <= currentMinute
+                    );
 
                     return (
                       <div
@@ -617,9 +697,13 @@ export default function AvailabilityPage() {
                                 : "bg-red-50 text-red-600"
                             }`}
                           >
-                            {available
-                              ? "Slobodan"
-                              : "Nedostupan"}
+                            {ended
+                              ? "Prošao"
+                              : started
+                                ? "Započet"
+                                : available
+                                  ? "Slobodan"
+                                  : "Nedostupan"}
                           </span>
                         </div>
 
@@ -640,7 +724,7 @@ export default function AvailabilityPage() {
                         <div className="mt-4 flex flex-wrap gap-2">
                           <button
                             type="button"
-                            disabled={busy}
+                            disabled={busy || started}
                             onClick={() =>
                               openEditForm(item)
                             }

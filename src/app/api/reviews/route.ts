@@ -1,6 +1,6 @@
 
 import { NextRequest, NextResponse } from 'next/server';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, desc } from 'drizzle-orm';
 
 import { db } from '@/db';
 import { getCurrentUser, hasRole } from '@/lib/auth';
@@ -8,11 +8,12 @@ import { getCurrentUser, hasRole } from '@/lib/auth';
 import {
   bookings,
   ocene,
+   korisnici,
+  profilProvajdera,
 } from '@/db/schema';
 
 export async function POST(request: NextRequest) {
   try {
-    // 1. Provera prijavljenog korisnika
     const user = await getCurrentUser(request);
 
     if (!user) {
@@ -29,7 +30,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 2. Preuzimanje podataka
     const body = await request.json();
 
     const bookingId = Number(body.bookingId);
@@ -53,7 +53,6 @@ export async function POST(request: NextRequest) {
 
     const comment = body.comment?.trim() || null;
 
-    // 3. Provera rezervacije
     const [booking] = await db
       .select()
       .from(bookings)
@@ -79,7 +78,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 4. Provera da li rezervacija već ima ocenu
     const [existingReview] = await db
       .select()
       .from(ocene)
@@ -93,7 +91,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 5. Čuvanje ocene
     const [newReview] = await db
       .insert(ocene)
       .values({
@@ -117,6 +114,94 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(
       { message: 'Došlo je do greške prilikom čuvanja ocene.' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function GET(request: NextRequest) {
+  try {
+    const user = await getCurrentUser(request);
+
+    if (!user) {
+      return NextResponse.json(
+        { message: 'Morate biti prijavljeni.' },
+        { status: 401 }
+      );
+    }
+
+    if (!hasRole(user, ['SAMOSTALAC', 'USLUZNO PREDUZECE'])) {
+      return NextResponse.json(
+        { message: 'Nemate dozvolu za pregled recenzija.' },
+        { status: 403 }
+      );
+    }
+
+    const [providerProfile] = await db
+      .select({
+        id: profilProvajdera.id,
+      })
+      .from(profilProvajdera)
+      .where(eq(profilProvajdera.korisnikId, user.id))
+      .limit(1);
+
+    if (!providerProfile) {
+      return NextResponse.json(
+        { message: 'Profil pružaoca usluga nije pronađen.' },
+        { status: 404 }
+      );
+    }
+
+    const reviews = await db
+      .select({
+        id: ocene.id,
+        rating: ocene.rating,
+        comment: ocene.comment,
+        createdAt: ocene.kreirano,
+        korisnikId: ocene.korisnikId,
+        korisnikEmail: korisnici.email,
+        bookingId: bookings.id,
+      })
+      .from(ocene)
+      .innerJoin(
+        bookings,
+        eq(ocene.bookingId, bookings.id)
+      )
+      .innerJoin(
+        korisnici,
+        eq(ocene.korisnikId, korisnici.id)
+      )
+      .where(
+        eq(
+          bookings.providerProfileId,
+          providerProfile.id
+        )
+      )
+      .orderBy(desc(ocene.kreirano));
+
+    const averageRating =
+      reviews.length > 0
+        ? Number(
+            (
+              reviews.reduce(
+                (sum, review) => sum + review.rating,
+                0
+              ) / reviews.length
+            ).toFixed(2)
+          )
+        : 0;
+
+    return NextResponse.json({
+      reviews,
+      reviewCount: reviews.length,
+      averageRating,
+    });
+
+  } catch (error) {
+    console.error('Greška prilikom učitavanja recenzija:', error);
+
+    return NextResponse.json(
+      { message: 'Došlo je do greške prilikom učitavanja recenzija.' },
       { status: 500 }
     );
   }

@@ -9,11 +9,13 @@ import {
   servisi,
   profilProvajdera,
   dostupnost,
+  korisnici,
+  zaposleni,
+  ocene,
 } from '@/db/schema';
 
 export async function GET(request: NextRequest) {
   try {
-    // 1. Provera prijavljenog korisnika
     const user = await getCurrentUser(request);
 
     if (!user) {
@@ -23,14 +25,16 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    if (!hasRole(user, ['KORISNIK'])) {
+    const isCustomer = hasRole(user, ['KORISNIK']);
+    const isProvider = hasRole(user, ['SAMOSTALAC', 'USLUZNO PREDUZECE']);
+
+    if (!isCustomer && !isProvider) {
       return NextResponse.json(
         { message: 'Nemate dozvolu za pregled rezervacija.' },
         { status: 403 }
       );
     }
 
-    // 2. Dohvatanje rezervacija korisnika
     const userBookings = await db
       .select({
         id: bookings.id,
@@ -53,6 +57,12 @@ export async function GET(request: NextRequest) {
 
         startTime: dostupnost.pocetak,
         endTime: dostupnost.kraj,
+
+        customerEmail: korisnici.email,
+        employeeId: zaposleni.id,
+        employeeFirstName: zaposleni.ime,
+        employeeLastName: zaposleni.prezime,
+        reviewId: ocene.id,
       })
       .from(bookings)
       .innerJoin(
@@ -73,15 +83,40 @@ export async function GET(request: NextRequest) {
           eq(dostupnost.providerProfileId, bookings.providerProfileId)
         )
       )
-      .where(eq(bookings.korisnikId, user.id))
-      .orderBy(desc(bookings.createdAt));
+      .innerJoin(korisnici, eq(korisnici.id, bookings.korisnikId))
+      .leftJoin(
+        zaposleni,
+        and(
+          eq(zaposleni.id, dostupnost.zaposleniId),
+          eq(zaposleni.providerProfileId, dostupnost.providerProfileId)
+        )
+      )
+      .leftJoin(
+        ocene,
+        and(
+          eq(ocene.bookingId, bookings.id),
+          eq(ocene.korisnikId, bookings.korisnikId)
+        )
+      )
+      .where(
+        isCustomer
+          ? eq(bookings.korisnikId, user.id)
+          : and(
+              eq(profilProvajdera.korisnikId, user.id),
+              eq(profilProvajdera.provajderTip, user.role)
+            )
+      )
+      .orderBy(desc(bookings.createdAt), desc(bookings.id));
 
-    // 3. Vraćanje rezultata
     return NextResponse.json(
       {
+        view: isCustomer ? 'customer' : 'provider',
         bookings: userBookings,
       },
-      { status: 200 }
+      {
+        status: 200,
+        headers: { 'Cache-Control': 'no-store' },
+      }
     );
   } catch (error) {
     console.error('Greška prilikom dohvatanja rezervacija:', error);

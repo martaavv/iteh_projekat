@@ -49,6 +49,12 @@ case "employee_inactive":
         403
       );
 
+    case "past_time":
+      return apiError(
+        "Početak termina mora biti u budućnosti. Započeti i prošli termini ne mogu se menjati.",
+        400
+      );
+
     case "invalid_time":
       return apiError(
         "Kraj termina mora biti posle početka.",

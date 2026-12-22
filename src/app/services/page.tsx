@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useEffect, useState } from 'react';
@@ -172,6 +171,17 @@ export default function ServicesPage() {
   return (
     <main className="min-h-screen bg-[#F5F7FA] px-6 py-10">
       <div className="mx-auto max-w-6xl">
+
+        {/* Povratak na dashboard */}
+        <div className="mb-6">
+          <Link
+            href="/dashboard"
+            className="inline-flex items-center gap-2 text-sm font-medium text-[#172B4D] transition-colors hover:text-[#16A6A1]"
+          >
+            ← Nazad na dashboard
+          </Link>
+        </div>
+
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-[#172B4D]">
             Pronađi uslugu za sebe
@@ -347,3 +357,7 @@ export default function ServicesPage() {
     </main>
   );
 }
+
+
+
+

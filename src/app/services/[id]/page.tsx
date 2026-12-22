@@ -1,10 +1,9 @@
-
 import BookingForm from '@/components/bookings/BookingForm';
 import ReviewList from '@/components/reviews/ReviewList';
 
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { eq, and, sql, asc, desc } from 'drizzle-orm';
+import { eq, and, sql, asc, desc, isNull, or, ne, notExists } from 'drizzle-orm';
 
 import { db } from '@/db';
 import {
@@ -14,10 +13,13 @@ import {
   ocene,
   dostupnost,
   korisnici,
+  zaposleni,
 } from '@/db/schema';
 
 import Card from '@/components/ui/Card';
 import Badge from '@/components/ui/Badge';
+
+export const instant = false;
 
 type ServiceDetailsPageProps = {
   params: Promise<{ id: string }>;
@@ -27,6 +29,11 @@ export default async function ServiceDetailsPage({
   params,
 }: ServiceDetailsPageProps) {
   const { id } = await params;
+  const requestedServiceId = Number(id);
+
+  if (!Number.isSafeInteger(requestedServiceId) || requestedServiceId <= 0) {
+    notFound();
+  }
 
   const [service] = await db
     .select({
@@ -58,14 +65,13 @@ export default async function ServiceDetailsPage({
       )
     )
     .leftJoin(ocene, eq(ocene.bookingId, bookings.id))
-    .where(eq(servisi.id, Number(id)))
+    .where(eq(servisi.id, requestedServiceId))
     .groupBy(servisi.id, profilProvajdera.id);
 
   if (!service || !service.isActive) {
     notFound();
   }
 
-  // Provera uslova za verifikaciju uslužnog preduzeća
   const [providerStats] = await db
     .select({
       completedServices: sql<number>`count(distinct ${bookings.id})::int`,
@@ -85,25 +91,80 @@ export default async function ServiceDetailsPage({
     Number(providerStats.completedServices) >= 10 &&
     Number(providerStats.averageRating) > 4.5;
 
-  // Dohvatanje slobodnih termina za ovu uslugu
+  const isCompany = service.providerType === 'USLUZNO PREDUZECE';
+
+  const providerServices = await db
+    .select({
+      id: servisi.id,
+      name: servisi.name,
+      price: servisi.cena,
+      durationMinutes: servisi.durationMinutes,
+    })
+    .from(servisi)
+    .where(
+      and(
+        eq(servisi.providerProfileId, service.providerProfileId),
+        eq(servisi.jeAktivan, true)
+      )
+    )
+    .orderBy(asc(servisi.name));
+
+  const employees = isCompany
+    ? await db
+        .select({
+          id: zaposleni.id,
+          ime: zaposleni.ime,
+          prezime: zaposleni.prezime,
+        })
+        .from(zaposleni)
+        .where(
+          and(
+            eq(zaposleni.providerProfileId, service.providerProfileId),
+            eq(zaposleni.active, true)
+          )
+        )
+        .orderBy(asc(zaposleni.ime), asc(zaposleni.prezime))
+    : [];
+
   const availableSlots = await db
     .select({
       id: dostupnost.id,
+      employeeId: dostupnost.zaposleniId,
       startTime: dostupnost.pocetak,
       endTime: dostupnost.kraj,
+      durationMinutes: sql<number>`(EXTRACT(EPOCH FROM (${dostupnost.kraj} - ${dostupnost.pocetak})) / 60)::float`,
     })
     .from(dostupnost)
+    .leftJoin(
+      zaposleni,
+      and(
+        eq(zaposleni.id, dostupnost.zaposleniId),
+        eq(zaposleni.providerProfileId, dostupnost.providerProfileId)
+      )
+    )
     .where(
       and(
         eq(dostupnost.providerProfileId, service.providerProfileId),
         eq(dostupnost.jeDostupno, true),
-        sql`${dostupnost.pocetak} > NOW()`,
-        sql`EXTRACT(EPOCH FROM (${dostupnost.kraj} - ${dostupnost.pocetak})) / 60 = ${service.durationMinutes}`
+        sql`${dostupnost.pocetak} > LOCALTIMESTAMP`,
+        isCompany
+          ? or(isNull(dostupnost.zaposleniId), eq(zaposleni.active, true))
+          : isNull(dostupnost.zaposleniId),
+        notExists(
+          db
+            .select({ id: bookings.id })
+            .from(bookings)
+            .where(
+              and(
+                eq(bookings.dostupnostId, dostupnost.id),
+                ne(bookings.status, 'OTKAZANO')
+              )
+            )
+        )
       )
     )
     .orderBy(asc(dostupnost.pocetak));
 
-  // Dohvatanje recenzija za ovu uslugu
   const reviewsData = await db
     .select({
       id: ocene.id,
@@ -199,7 +260,12 @@ export default async function ServiceDetailsPage({
 
             <BookingForm
               serviceId={service.id}
-              price={Number(service.price)}
+              isCompany={isCompany}
+              employees={employees}
+              services={providerServices.map((item) => ({
+                ...item,
+                price: Number(item.price),
+              }))}
               availableSlots={availableSlots}
             />
           </div>

@@ -1,8 +1,7 @@
-
-
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 
 interface User {
     email: string;
@@ -45,7 +44,7 @@ export default function DashboardPage() {
     const dashboards: Record<string, {
         title: string;
         description: string;
-        cards: { title: string; description: string }[];
+        cards: { title: string; description: string; href?: string }[];
     }> = {
         KORISNIK: {
             title: "Dobro došli na ServisPlus!",
@@ -62,20 +61,19 @@ export default function DashboardPage() {
                 {
                     title: "Moje rezervacije",
                     description: "Pregledajte svoje rezervacije i njihov status.",
+                    href: "/dashboard/bookings",
                 },
-                
             ],
         },
         SAMOSTALAC: {
             title: "Dobro došli na ServisPlus!",
             description: "Ulogovani ste kao SAMOSTALAC - Upravljajte svojim uslugama i dostupnim terminima.",
             cards: [
-              
-                 {
+                {
                     title: "Moj profil",
                     description: "Pregledajte i izmenite podatke svog naloga.",
                 },
-                  {
+                {
                     title: "Moje usluge",
                     description: "Kreirajte i uređujte ponudu svojih usluga.",
                 },
@@ -86,15 +84,15 @@ export default function DashboardPage() {
                 {
                     title: "Rezervacije",
                     description: "Pratite zahteve i rezervacije korisnika.",
+                    href: "/dashboard/bookings",
                 },
-
             ],
         },
         "USLUZNO PREDUZECE": {
             title: "Dobro došli na ServisPlus! ",
             description: "Ulogovani ste kao USLUŽNO PREDUZEĆE - Upravljajte uslugama, zaposlenima i poslovanjem svog preduzeća.",
             cards: [
-                 {
+                {
                     title: "Moj profil",
                     description: "Pregledajte i izmenite podatke svog naloga.",
                 },
@@ -106,13 +104,14 @@ export default function DashboardPage() {
                     title: "Zaposleni",
                     description: "Pregledajte i organizujte svoje zaposlene.",
                 },
-                 {
+                {
                     title: "Dostupni termini",
                     description: "Upravljajte kalendarom i terminima za rezervacije.",
                 },
                 {
                     title: "Rezervacije",
                     description: "Pratite rezervacije i zahteve korisnika.",
+                    href: "/dashboard/bookings",
                 },
             ],
         },
@@ -135,20 +134,36 @@ export default function DashboardPage() {
             </p>
 
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {dashboard.cards.map((card) => (
-                    <div
-                        key={card.title}
-                        className="rounded-xl bg-white p-6 shadow-sm"
-                    >
-                        <h2 className="mb-2 text-lg font-semibold">
-                            {card.title}
-                        </h2>
+                {dashboard.cards.map((card) => {
+                    const content = (
+                        <>
+                            <h2 className="mb-2 text-lg font-semibold">
+                                {card.title}
+                            </h2>
 
-                        <p className="text-sm text-gray-600">
-                            {card.description}
-                        </p>
-                    </div>
-                ))}
+                            <p className="text-sm text-gray-600">
+                                {card.description}
+                            </p>
+                        </>
+                    );
+
+                    return card.href ? (
+                        <Link
+                            key={card.title}
+                            href={card.href}
+                            className="rounded-xl bg-white p-6 shadow-sm transition hover:bg-teal-50 hover:shadow-md"
+                        >
+                            {content}
+                        </Link>
+                    ) : (
+                        <div
+                            key={card.title}
+                            className="rounded-xl bg-white p-6 shadow-sm"
+                        >
+                            {content}
+                        </div>
+                    );
+                })}
             </div>
         </div>
     );
